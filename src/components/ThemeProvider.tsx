@@ -3,6 +3,7 @@
 import {
   createContext,
   type PropsWithChildren,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,7 +16,7 @@ export type ResolvedTheme = 'dark' | 'light';
 const STORAGE_KEY = 'newsnexus-theme-preference';
 
 interface ThemeContextValue {
-  themePreference: ThemePreference;
+  themePreference: ThemePreference | null;
   resolvedTheme: ResolvedTheme;
   setThemePreference: (preference: ThemePreference) => void;
 }
@@ -68,15 +69,26 @@ function getInitialThemePreference(): ThemePreference {
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(getInitialThemePreference);
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
-    resolveTheme(getInitialThemePreference()),
-  );
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference | null>(null);
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
+
+  // The inline script sets the page colors before React hydrates the controls.
+  useEffect(() => {
+    setThemePreferenceState(getInitialThemePreference());
+  }, []);
+
+  const setThemePreference = useCallback((preference: ThemePreference) => {
+    setThemePreferenceState(preference);
+    window.localStorage.setItem(STORAGE_KEY, preference);
+  }, []);
 
   useEffect(() => {
+    if (themePreference === null) {
+      return;
+    }
+
     applyTheme(themePreference);
     setResolvedTheme(resolveTheme(themePreference));
-    window.localStorage.setItem(STORAGE_KEY, themePreference);
   }, [themePreference]);
 
   useEffect(() => {
@@ -116,9 +128,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     () => ({
       themePreference,
       resolvedTheme,
-      setThemePreference: setThemePreferenceState,
+      setThemePreference,
     }),
-    [resolvedTheme, themePreference],
+    [resolvedTheme, setThemePreference, themePreference],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

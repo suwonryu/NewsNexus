@@ -3,10 +3,6 @@
 import type { SVGProps } from 'react';
 import { useTheme, type ThemePreference } from './ThemeProvider';
 
-interface ThemeToggleProps {
-  compact?: boolean;
-}
-
 const THEME_OPTIONS: Array<{
   value: ThemePreference;
   label: string;
@@ -17,16 +13,14 @@ const THEME_OPTIONS: Array<{
   { value: 'light', label: '라이트 모드', Icon: SunIcon },
 ];
 
-export function ThemeToggle({ compact = false }: ThemeToggleProps) {
-  const { resolvedTheme, themePreference, setThemePreference } = useTheme();
+export function ThemeToggle() {
+  const { themePreference, setThemePreference } = useTheme();
 
   return (
     <div
       role="group"
       aria-label="테마 설정"
-      className={`inline-flex items-center gap-1 rounded-full border border-[#d2d2d7] bg-white p-1 shadow-[0_6px_16px_rgba(0,0,0,0.06)] transition dark:border-[#424245] dark:bg-[#272729] ${
-        compact ? 'scale-[0.96]' : ''
-      }`}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d2d2d7] bg-white p-1 shadow-[0_6px_16px_rgba(0,0,0,0.06)] transition dark:border-[#424245] dark:bg-[#272729]"
     >
       {THEME_OPTIONS.map(({ value, label, Icon }) => {
         const isActive = themePreference === value;
@@ -38,20 +32,14 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
             onClick={() => setThemePreference(value)}
             aria-label={label}
             aria-pressed={isActive}
-            title={
-              value === 'system'
-                ? `${label} (${resolvedTheme === 'dark' ? '현재 다크' : '현재 라이트'})`
-                : label
-            }
-            className={`inline-flex items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#272729] ${
-              compact ? 'h-8 w-8' : 'h-9 w-9'
-            } ${
+            title={label}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#272729] ${
               isActive
                 ? 'bg-[#0071e3] text-white shadow-[0_8px_18px_rgba(0,113,227,0.22)]'
                 : 'text-slate-500 hover:bg-[#f5f5f7] hover:text-[#0066cc] dark:text-slate-300 dark:hover:bg-[#2a2a2c] dark:hover:text-[#2997ff]'
             }`}
           >
-            <Icon className={compact ? 'h-4 w-4' : 'h-[1.05rem] w-[1.05rem]'} />
+            <Icon className="h-4 w-4" />
           </button>
         );
       })}

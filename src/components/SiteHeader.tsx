@@ -96,13 +96,13 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
       >
         <Link
           href="/"
-          className="min-w-0"
+          className="flex min-h-11 min-w-0 flex-1 flex-col justify-center sm:flex-none"
           onClick={(event) => handleNavigate(event, NAV_ITEMS[0])}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0071e3] dark:text-[#2997ff]">
+          <p className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0071e3] dark:text-[#2997ff] sm:block">
             KakaoBank News Analysis
           </p>
-          <p className="mt-1 truncate text-lg font-[700] tracking-[-0.03em] text-slate-950 dark:text-white">
+          <p className="text-base font-[700] leading-tight tracking-[-0.03em] text-slate-950 dark:text-white sm:mt-1 sm:text-lg">
             {SITE_NAME}
           </p>
         </Link>
@@ -120,7 +120,7 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
                 href={item.href}
                 onClick={(event) => handleNavigate(event, item)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative inline-flex min-h-10 items-center justify-center rounded-full px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] ${
+                className={`relative inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] ${
                   isActive
                     ? 'bg-white text-slate-950 shadow-sm dark:bg-white/15 dark:text-white'
                     : isPending
@@ -140,7 +140,7 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
           })}
         </nav>
 
-        <ThemeToggle compact />
+        <ThemeToggle />
       </header>
     </>
   );
