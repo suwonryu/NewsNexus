@@ -8,7 +8,6 @@ import type {
 } from '../types/article';
 import {
   getMockArticleDetail,
-  getMockArticlesByDate,
   getMockDateTree,
 } from './mockArticleData';
 
@@ -16,8 +15,8 @@ const API_BASE = '/api/articles';
 const KABANG_API_BASE = 'https://fury.kabang.app/v2/kabang/new';
 const KABANG_ANALYSIS_API_BASE = 'https://fury.kabang.app/v2/kabang/analysis/articles';
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
 
   if (!response.ok) {
     throw new Error(`Request failed: ${response.status}`);
@@ -46,12 +45,12 @@ export async function fetchArticlesByDate(
     params.set('cursor', cursor);
   }
 
-  try {
-    const response = await getJson<KabangListResponse>(`${KABANG_API_BASE}?${params.toString()}`);
-    return mapKabangListResponse(response);
-  } catch {
-    return getMockArticlesByDate(date, cursor, size);
-  }
+  // Let the caller retain the displayed list on failure instead of replacing
+  // real articles with mock data during revalidation.
+  const response = await getJson<KabangListResponse>(`${KABANG_API_BASE}?${params.toString()}`, {
+    cache: 'no-store',
+  });
+  return mapKabangListResponse(response);
 }
 
 export async function fetchArticleDetail(id: number): Promise<ArticleDetail> {

@@ -109,9 +109,9 @@ export async function getArticlesByDate(
   try {
     const response = await getJson<KabangListResponse>(
       `${KABANG_ARTICLE_API_BASE}?${params.toString()}`,
-      {
-        next: { revalidate: REVALIDATE_SECONDS },
-      },
+      isCurrentIsoDate(formatDateForDisplay(date))
+        ? { cache: 'no-store' }
+        : { next: { revalidate: REVALIDATE_SECONDS } },
     );
     return mapKabangListResponse(response);
   } catch {

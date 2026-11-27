@@ -13,6 +13,7 @@ import {
 import type { ArticleDetail, ArticleListItem, DateTreeYear, IsoDate } from './types/article';
 
 const ARTICLE_LIST_PAGE_SIZE = 20;
+const EMPTY_ARTICLES: ArticleListItem[] = [];
 const HISTORY_SELECTED_DATE_KEY = '__newsnexusSelectedDate';
 
 function getTodayIsoDate(): string {
@@ -239,12 +240,11 @@ function App({
   initialArticleDetail = null,
   initialSelectedDate = null,
   initialDateTree = [],
-  initialArticles = [],
+  initialArticles = EMPTY_ARTICLES,
   initialNextCursor = null,
   initialHasMore = false,
   deferInitialArticleList = false,
 }: AppProps) {
-  const consumedServerInitialListRef = useRef(false);
   const [dateTree, setDateTree] = useState<DateTreeYear[]>(initialDateTree);
   const [selectedDate, setSelectedDate] = useState<string | null>(
     () =>
@@ -375,25 +375,20 @@ function App({
       };
     }
 
-    if (
-      !consumedServerInitialListRef.current &&
-      initialSelectedDate &&
-      selectedDate === initialSelectedDate &&
-      !deferInitialArticleList
-    ) {
-      consumedServerInitialListRef.current = true;
-      setIsListLoading(false);
-      return () => {
-        disposed = true;
-      };
+    // Show the server snapshot immediately, then refresh it: it may come from
+    // a prefetched navigation or an older server cache entry.
+    const hasServerList = selectedDate === initialSelectedDate;
+    if (hasServerList) {
+      setArticles(initialArticles);
+      setNextCursor(initialNextCursor);
+      setHasMore(initialHasMore);
     }
 
     const loadArticles = async () => {
       setIsListLoading(true);
       try {
         const restoringInitialList =
-          deferInitialArticleList && !consumedServerInitialListRef.current &&
-          selectedDate === initialSelectedDate;
+          deferInitialArticleList && hasServerList;
         const response = restoringInitialList &&
           typeof initialArticleDetail?.offset === 'number' && initialArticleDetail.offset >= 0
           ? await fetchArticlesThroughOffset(selectedDate, initialArticleDetail.offset)
@@ -407,14 +402,13 @@ function App({
           return;
         }
 
-        if (restoringInitialList) consumedServerInitialListRef.current = true;
         setArticles(restoringInitialList && initialArticleDetail
           ? ensureArticleInList(response.items, createListItemFromDetail(initialArticleDetail, selectedDate))
           : dedupeArticles(response.items));
         setNextCursor(response.nextCursor);
         setHasMore(response.hasMore);
       } catch {
-        if (!disposed) {
+        if (!disposed && !hasServerList) {
           setArticles([]);
           setNextCursor(null);
           setHasMore(false);
@@ -431,7 +425,10 @@ function App({
     return () => {
       disposed = true;
     };
-  }, [deferInitialArticleList, initialArticleDetail, initialSelectedDate, selectedDate]);
+  }, [
+    deferInitialArticleList, initialArticleDetail, initialSelectedDate,
+    initialArticles, initialNextCursor, initialHasMore, selectedDate,
+  ]);
 
   useEffect(() => {
     let disposed = false;
