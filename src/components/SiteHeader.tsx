@@ -30,6 +30,7 @@ function getActiveSection(pathname: string): SiteSection | undefined {
   if (
     pathname === '/archive' ||
     pathname.startsWith('/briefing/') ||
+    pathname.startsWith('/briefings/') ||
     pathname.startsWith('/topics/')
   ) {
     return 'briefings';

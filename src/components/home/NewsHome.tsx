@@ -1,3 +1,5 @@
+import { LatestEditions } from '../EditionViews';
+import type { Edition } from '../../services/editions';
 import Link from 'next/link';
 import type { ArticleListItem } from '../../types/article';
 import type { BankImpact, HomeData, HomeIssueCluster } from '../../services/home';
@@ -5,6 +7,7 @@ import { getTopicDisplayName } from '../../services/contentPresentation';
 
 interface NewsHomeProps {
   home: HomeData;
+  editions?: Edition[];
   recentArticles: ArticleListItem[];
   publishedTopicSlugs: string[];
 }
@@ -27,7 +30,7 @@ const SENTENCE_SEGMENTER = new Intl.Segmenter('ko', { granularity: 'sentence' })
 const PRIMARY_ACTION = 'inline-flex min-h-11 items-center justify-center rounded-full bg-[#0066cc] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#005bb8] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2 dark:bg-[#2997ff] dark:text-black dark:hover:bg-[#62b0ff] dark:focus-visible:ring-offset-[#18181a]';
 const SECONDARY_ACTION = 'inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-[#0066cc] hover:underline focus-visible:ring-2 focus-visible:ring-[#0066cc] dark:text-[#2997ff]';
 
-export function NewsHome({ home, recentArticles, publishedTopicSlugs }: NewsHomeProps) {
+export function NewsHome({ home, editions = [], recentArticles, publishedTopicSlugs }: NewsHomeProps) {
   const briefing = home.latestReadyBriefing;
   const isPreparing = home.todayStatus === 'PREPARING' || briefing?.date !== home.today;
   const summary = briefing
@@ -107,6 +110,8 @@ export function NewsHome({ home, recentArticles, publishedTopicSlugs }: NewsHome
             </aside>
           </div>
         </section>
+
+        <LatestEditions editions={editions} />
 
         <section className="mt-8 sm:mt-12" aria-labelledby="issues-heading">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -229,8 +234,8 @@ function IssueCard({
         {cluster.summary}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Link href={href} className={SECONDARY_ACTION}>
-          대표 기사
+        <Link href={cluster.eventId ? `/events/${cluster.eventId}` : href} className={SECONDARY_ACTION}>
+          {cluster.eventId ? '사건 보기' : '대표 기사'}
         </Link>
         {topicPublished && cluster.topicSlug && (
           <Link href={`/topics/${cluster.topicSlug}`} className={SECONDARY_ACTION}>
@@ -251,16 +256,16 @@ function IssueCard({
           )}
         </p>
       </details>
-      {cluster.articles.length > 1 && (
+      {cluster.articles.length > (cluster.eventId ? 0 : 1) && (
         <details className="border-t border-slate-200 text-sm dark:border-white/10">
           <summary className="cursor-pointer rounded-sm py-3 font-semibold leading-5 text-slate-700 hover:underline focus-visible:ring-2 focus-visible:ring-[#0066cc] dark:text-slate-200">
-            관련 기사 {cluster.articles.length - 1}건 함께 보기
+            {cluster.eventId ? `원문 기사 ${cluster.articles.length}건 보기` : `관련 기사 ${cluster.articles.length - 1}건 함께 보기`}
           </summary>
           <ul className="mt-3 space-y-2">
-            {cluster.articles.slice(1).map((article) => (
+            {cluster.articles.slice(cluster.eventId ? 0 : 1).map((article) => (
               <li key={`${article.id ?? 'original'}-${article.link}`}>
                 <Link
-                  href={article.id ? `/news/${article.id}` : article.link}
+                  href={cluster.eventId && /^https?:\/\//i.test(article.link) ? article.link : article.id ? `/news/${article.id}` : article.link}
                   className="block rounded-xl bg-slate-50 px-3 py-2.5 leading-5 text-slate-700 hover:text-[#0066cc] dark:bg-black/20 dark:text-slate-200 dark:hover:text-[#2997ff]"
                 >
                   {article.title}

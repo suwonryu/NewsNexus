@@ -1,3 +1,4 @@
+import { showNewsLinks } from '../../src/services/newsDiscovery';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
@@ -136,11 +137,12 @@ function IssueExplorer({
 }
 
 async function loadExploreClusters(date: string, relevance: 'DIRECT' | 'INDUSTRY') {
-  const issues = await getIssues(date, relevance);
+  const discover = await showNewsLinks();
+  const issues = await getIssues(date, relevance, discover);
   if (issues.items.length > 0 || date !== getKoreaIsoDate() || relevance !== 'DIRECT') {
     return issues.items;
   }
-  return (await getHomeData()).topClusters;
+  return (await getHomeData(discover)).topClusters;
 }
 
 function ExploreResultsLoading() {
@@ -193,22 +195,22 @@ async function IssueResults({ date, relevance, clusters: pendingClusters }: {
                 </div>
                 {cluster.representativeArticleId && (
                   <Link
-                    href={`/news/${cluster.representativeArticleId}`}
+                    href={cluster.eventId ? `/events/${cluster.eventId}` : `/news/${cluster.representativeArticleId}`}
                     className="mt-5 self-start text-sm font-semibold text-[#0066cc] hover:underline dark:text-[#2997ff]"
                   >
-                    대표 기사 보기
+                    {cluster.eventId ? '사건 보기' : '대표 기사 보기'}
                   </Link>
                 )}
-                {cluster.articles.length > 1 && (
+                {cluster.articles.length > (cluster.eventId ? 0 : 1) && (
                   <details className="mt-4 border-t border-slate-200 pt-4 dark:border-white/10">
                     <summary className="cursor-pointer text-sm font-semibold text-slate-600 hover:text-[#0066cc] dark:text-slate-300 dark:hover:text-[#2997ff]">
-                      관련 기사 {cluster.articles.length - 1}건 함께 보기
+                      {cluster.eventId ? `원문 기사 ${cluster.articles.length}건 보기` : `관련 기사 ${cluster.articles.length - 1}건 함께 보기`}
                     </summary>
                     <ul className="mt-3 space-y-2">
-                      {cluster.articles.slice(1).map((article) => (
+                      {cluster.articles.slice(cluster.eventId ? 0 : 1).map((article) => (
                         <li key={`${article.id ?? 'original'}:${article.link}`}>
                           <Link
-                            href={article.id ? `/news/${article.id}` : article.link}
+                            href={cluster.eventId && /^https?:\/\//i.test(article.link) ? article.link : article.id ? `/news/${article.id}` : article.link}
                             className="block rounded-xl bg-slate-50 px-3 py-2 text-sm leading-5 text-slate-700 hover:text-[#0066cc] dark:bg-black/20 dark:text-slate-200 dark:hover:text-[#2997ff]"
                           >
                             {article.title}

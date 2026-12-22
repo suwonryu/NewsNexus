@@ -13,5 +13,12 @@ export function getSiteUrl(): string {
     return LOCAL_SITE_URL;
   }
 
-  return configured.replace(/\/+$/, '');
+  try {
+    const url = new URL(configured);
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password &&
+        !url.search && !url.hash && url.pathname === '/') return url.origin;
+  } catch {
+    // Ignore malformed overrides rather than emitting invalid canonical links.
+  }
+  return process.env.NODE_ENV === 'production' ? PRODUCTION_SITE_URL : LOCAL_SITE_URL;
 }

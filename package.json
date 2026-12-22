@@ -6,6 +6,8 @@
     "node": ">=24.14.1 <25"
   },
   "scripts": {
+    "news:check": "python3 scripts/release-news.py",
+    "news:deploy": "python3 scripts/release-news.py --apply",
     "clean": "node -e \"require('node:fs').rmSync('.next',{recursive:true,force:true})\"",
     "dev": "next dev",
     "dev:clean": "npm run clean && next dev",

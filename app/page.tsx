@@ -1,7 +1,9 @@
+import { showNewsLinks } from '../src/services/newsDiscovery';
 import type { Metadata } from 'next';
 import { NewsHome } from '../src/components/home/NewsHome';
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from '../src/lib/siteMetadata';
 import { getSiteUrl } from '../src/lib/siteUrl';
+import { latestEditions } from '../src/services/editions';
 import { getHomeData } from '../src/services/home';
 import { getPublishedTopics } from '../src/services/topics';
 
@@ -10,13 +12,13 @@ export const metadata: Metadata = {
   description:
     '카카오뱅크 관련 뉴스를 이슈별로 묶고, 직접 영향과 다음 관찰 포인트를 매일 브리핑합니다.',
   alternates: {
-    canonical: 'https://news.kabang.app/',
+    canonical: getSiteUrl() + '/',
   },
   openGraph: {
     title: '카카오뱅크 뉴스 브리핑과 주요 이슈',
     description:
       '카카오뱅크 관련 뉴스를 이슈별로 묶고, 직접 영향과 다음 관찰 포인트를 매일 브리핑합니다.',
-    url: 'https://news.kabang.app/',
+    url: getSiteUrl() + '/',
     siteName: SITE_NAME,
     locale: 'ko_KR',
     type: 'website',
@@ -25,9 +27,11 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [home, topics] = await Promise.all([
-    getHomeData(),
+  const discover = await showNewsLinks();
+  const [home, topics, editions] = await Promise.all([
+    getHomeData(discover),
     getPublishedTopics(),
+    discover ? latestEditions() : [],
   ]);
   const siteUrl = getSiteUrl();
   const structuredData = {
@@ -56,6 +60,7 @@ export default async function Page() {
       />
       <NewsHome
         home={home}
+        editions={editions}
         recentArticles={home.recentArticles}
         publishedTopicSlugs={topics.map((topic) => topic.slug)}
       />

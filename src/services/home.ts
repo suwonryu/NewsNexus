@@ -1,3 +1,4 @@
+import { withEventLinks } from './events';
 import { getKoreaIsoDate } from '../lib/koreaDate';
 import type { ArticleListItem } from '../types/article';
 import { normalizeEditorialText } from './contentPresentation';
@@ -26,6 +27,7 @@ export interface HomeIssueClusterArticle {
 }
 
 export interface HomeIssueCluster {
+  eventId?: string;
   id: string;
   title: string;
   summary: string;
@@ -71,7 +73,7 @@ export interface IssuePage {
   items: HomeIssueCluster[];
 }
 
-export async function getHomeData(): Promise<HomeData> {
+export async function getHomeData(discover = true): Promise<HomeData> {
   try {
     const response = await fetch(`${KABANG_API_ROOT}/home`, {
       next: { revalidate: HOME_REVALIDATE_SECONDS },
@@ -80,7 +82,8 @@ export async function getHomeData(): Promise<HomeData> {
     if (!response.ok) {
       throw new Error(`Home API failed: ${response.status}`);
     }
-    return normalizeHomeData((await response.json()) as Partial<HomeData>);
+    const home = normalizeHomeData((await response.json()) as Partial<HomeData>);
+    return { ...home, topClusters: discover ? await withEventLinks(home.topClusters) : home.topClusters };
   } catch {
     return normalizeHomeData({});
   }
@@ -89,6 +92,7 @@ export async function getHomeData(): Promise<HomeData> {
 export async function getIssues(
   date: string,
   relevance: 'DIRECT' | 'INDUSTRY' = 'DIRECT',
+  discover = true,
 ): Promise<IssuePage> {
   try {
     const params = new URLSearchParams({ date, relevance, size: '20' });
@@ -110,7 +114,7 @@ export async function getIssues(
       size: normalizeCount(raw.size) || 20,
       hasNext: raw.hasNext === true,
       nextCursor: typeof raw.nextCursor === 'string' ? raw.nextCursor : null,
-      items,
+      items: discover ? await withEventLinks(items) : items,
     };
   } catch {
     return {

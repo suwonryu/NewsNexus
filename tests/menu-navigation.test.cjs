@@ -41,6 +41,7 @@ function explorePage(getIssues, getHomeData) {
     '../../src/App': { default: () => null },
     '../../src/lib/koreaDate': { getKoreaIsoDate: () => '2026-10-14' },
     '../../src/services/articleServerApi': {},
+    '../../src/services/newsDiscovery': { showNewsLinks: async () => true },
     '../../src/services/home': { getIssues, getHomeData },
   });
 }

@@ -1,3 +1,5 @@
+import { publicShards } from '../../src/services/publicUrls';
+import { sitemapEnabled } from '../../src/lib/newsRelease';
 import { getSiteUrl } from '../../src/lib/siteUrl';
 import {
   getSitemapEntries,
@@ -21,14 +23,16 @@ export async function GET() {
 
 async function renderSitemapIndex() {
   const siteUrl = getSiteUrl();
-  const entries = await getSitemapEntries();
+  const [entries, general] = await Promise.all([getSitemapEntries(), publicShards()]);
   const totalChunks = Math.max(1, Math.ceil(entries.length / SITEMAP_CHUNK_SIZE));
   const articleMonths = await getArticleSitemapMonths(entries);
 
   const ids = [
     ...Array.from({ length: totalChunks }, (_, id) => String(id)),
+    ...general,
     ...articleMonths.map((month) => `articles-${month}`),
   ];
+  if (ids.length > 50000) throw new Error("Too many sitemaps");
   const chunks = ids.map((id) => {
     const url = `${siteUrl}/sitemap/${id}`;
     return `<sitemap><loc>${escapeXml(url)}</loc></sitemap>`;
@@ -39,7 +43,7 @@ async function renderSitemapIndex() {
   return new Response(body, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': `public, s-maxage=${SITEMAP_REVALIDATE_SECONDS}, stale-while-revalidate=86400`,
+      'Cache-Control': sitemapEnabled() ? 'no-store' : `public, s-maxage=${SITEMAP_REVALIDATE_SECONDS}, stale-while-revalidate=86400`,
     },
   });
 }
