@@ -1,3 +1,5 @@
+import { EventFeed } from '../events/EventFeed';
+import type { EventCard } from '../../services/events';
 import { LatestEditions } from '../EditionViews';
 import type { Edition } from '../../services/editions';
 import Link from 'next/link';
@@ -7,6 +9,7 @@ import { getTopicDisplayName } from '../../services/contentPresentation';
 
 interface NewsHomeProps {
   home: HomeData;
+  events?: EventCard[] | null;
   editions?: Edition[];
   recentArticles: ArticleListItem[];
   publishedTopicSlugs: string[];
@@ -30,7 +33,7 @@ const SENTENCE_SEGMENTER = new Intl.Segmenter('ko', { granularity: 'sentence' })
 const PRIMARY_ACTION = 'inline-flex min-h-11 items-center justify-center rounded-full bg-[#0066cc] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#005bb8] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2 dark:bg-[#2997ff] dark:text-black dark:hover:bg-[#62b0ff] dark:focus-visible:ring-offset-[#18181a]';
 const SECONDARY_ACTION = 'inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-[#0066cc] hover:underline focus-visible:ring-2 focus-visible:ring-[#0066cc] dark:text-[#2997ff]';
 
-export function NewsHome({ home, editions = [], recentArticles, publishedTopicSlugs }: NewsHomeProps) {
+export function NewsHome({ home, events, editions = [], recentArticles, publishedTopicSlugs }: NewsHomeProps) {
   const briefing = home.latestReadyBriefing;
   const isPreparing = home.todayStatus === 'PREPARING' || briefing?.date !== home.today;
   const summary = briefing
@@ -43,17 +46,23 @@ export function NewsHome({ home, editions = [], recentArticles, publishedTopicSl
   return (
     <main className="min-h-screen px-4 pb-20 pt-5 sm:px-6 lg:px-8">
       <div className="site-container">
-        <section className="mt-2 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#18181a] sm:mt-8">
+        {events !== undefined && <EventFeed cards={events?.slice(0, 4) ?? null} home />}
+        <LatestEditions editions={editions} />
+        <div className="mt-8 flex items-center justify-between gap-2 sm:mt-12">
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">카카오뱅크 브리핑</h2>
+          <Link href="/archive" className={SECONDARY_ACTION}>지난 브리핑 →</Link>
+        </div>
+        <section className="mt-2 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#18181a] sm:mt-3">
           <div className="grid gap-0 lg:grid-cols-[1.5fr_0.5fr]">
-            <div className="p-5 sm:p-9 lg:p-11">
+            <div className="p-5 sm:p-7">
               {briefing && (
                 <p className="text-sm font-semibold text-[#0066cc] dark:text-[#2997ff]">
                   <time dateTime={briefing.date}>{formatDate(briefing.date)}</time> 브리핑
                 </p>
               )}
-              <h1 className="mt-2 max-w-4xl text-balance break-words break-keep text-2xl font-[750] leading-tight tracking-[-0.035em] text-slate-950 dark:text-white sm:mt-3 sm:text-5xl">
+              <h3 className="mt-2 max-w-4xl text-balance break-words break-keep text-2xl font-[750] leading-tight tracking-[-0.035em] text-slate-950 dark:text-white sm:mt-3 sm:text-3xl">
                 {briefing?.displayHeadline ?? '오늘의 브리핑 준비 중'}
-              </h1>
+              </h3>
               {summary && (
                 <p className="mt-3 line-clamp-4 max-w-3xl whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300 sm:mt-4 sm:line-clamp-none sm:text-lg sm:leading-8">
                   {summary}
@@ -72,11 +81,6 @@ export function NewsHome({ home, editions = [], recentArticles, publishedTopicSl
                     className={isPreparing ? SECONDARY_ACTION : PRIMARY_ACTION}
                   >
                     브리핑 전체 보기
-                  </Link>
-                )}
-                {!briefing && (
-                  <Link href="/archive" className={SECONDARY_ACTION}>
-                    지난 브리핑
                   </Link>
                 )}
               </div>
@@ -111,7 +115,7 @@ export function NewsHome({ home, editions = [], recentArticles, publishedTopicSl
           </div>
         </section>
 
-        <LatestEditions editions={editions} />
+
 
         <section className="mt-8 sm:mt-12" aria-labelledby="issues-heading">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

@@ -83,3 +83,32 @@ export async function getEvent(id: string): Promise<
   }
   return { state: 'unavailable' };
 }
+
+export type EventCard = Pick<NewsEvent, 'id' | 'title' | 'updatedAt' | 'confidence'> & {
+  summary: string;
+  articleCount: number;
+  sourceCount: number;
+};
+
+// An empty array means no publications. Null means the list could not be verified.
+export async function getEventFeed(page = 1, size = 12): Promise<EventCard[] | null> {
+  if (!enabled || !Number.isInteger(page) || page < 1 || page > 10001 ||
+      !Number.isInteger(size) || size < 1 || size > 12) return null;
+  try {
+    const response = await fetch(root + '/events?limit=' + (size + 1) + '&offset=' + (page - 1) * size, {
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) return null;
+    const cards: EventCard[] = await response.json();
+    if (!Array.isArray(cards) || cards.length > size + 1 ||
+        !cards.every(c => c && typeof c.id === 'string' && uuid.test(c.id) &&
+          text(c.title) && text(c.summary) && validTime(c.updatedAt) &&
+          ['HIGH', 'MEDIUM', 'LOW'].includes(c.confidence) &&
+          Number.isSafeInteger(c.articleCount) && Number.isSafeInteger(c.sourceCount) &&
+          c.sourceCount > 0 && c.sourceCount <= c.articleCount) ||
+        new Set(cards.map(c => c.id)).size !== cards.length) return null;
+    return cards;
+  } catch {
+    return null;
+  }
+}

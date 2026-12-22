@@ -13,6 +13,7 @@ http.createServer((req,res)=>{
  if(path==='/fault'){down=u.searchParams.has('on');return json({down})}
  if(path.startsWith('/v2/kabang/'))return json(path.endsWith('/home')?{today:'2026-12-20',todayStatus:'PREPARING',topClusters:[],recentArticles:[]}:[]);
  if(down)return json({},503);
+ if(path==='/v2/news/events')return json(items.map(item=>({...item,confidence:'HIGH',articleCount:3,sourceCount:2,updatedAt:Date.parse(lastmod)})).slice(Number(u.searchParams.get('offset'))));
  if(path==='/v2/news/public-urls'){
  const data={'events-2026-12-0':ids.slice(0,2).map(id=>({path:'/events/'+id,lastmod}))};
  for (const [p,rows] of Object.entries(all))for(const e of rows)(data[p+'-'+e.startDate.slice(0,7)+'-0']??=[]).push({path:'/briefings/'+p+'/'+e.startDate,lastmod});

@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { type MouseEvent, useEffect, useState } from 'react';
 import { SITE_NAME } from '../lib/siteMetadata';
 import { ThemeToggle } from './ThemeToggle';
 
-export type SiteSection = 'today' | 'briefings' | 'explore';
+export type SiteSection = 'today' | 'events' | 'daily' | 'weekly' | 'briefings' | 'explore';
 
 interface SiteHeaderProps {
   active?: SiteSection;
@@ -18,12 +18,15 @@ const NAV_ITEMS: Array<{
   href: string;
   label: string;
 }> = [
-  { key: 'today', href: '/', label: '오늘' },
-  { key: 'briefings', href: '/archive', label: '브리핑' },
+  { key: 'events', href: '/events', label: '사건' },
+  { key: 'daily', href: '/briefings/daily', label: '일일 브리핑' },
+  { key: 'weekly', href: '/briefings/weekly', label: '주간 브리핑' },
   { key: 'explore', href: '/explore', label: '탐색' },
 ];
 
 function getActiveSection(pathname: string): SiteSection | undefined {
+  const section = NAV_ITEMS.find(item => pathname === item.href || pathname.startsWith(item.href + '/'));
+  if (section) return section.key;
   if (pathname === '/') {
     return 'today';
   }
@@ -43,15 +46,8 @@ function getActiveSection(pathname: string): SiteSection | undefined {
 
 export function SiteHeader({ active, className }: SiteHeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [pendingKey, setPendingKey] = useState<SiteSection | null>(null);
   const resolvedActive = active ?? getActiveSection(pathname);
-
-  useEffect(() => {
-    for (const item of NAV_ITEMS) {
-      router.prefetch(item.href);
-    }
-  }, [router]);
 
   useEffect(() => {
     setPendingKey(null);
@@ -98,7 +94,7 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
         <Link
           href="/"
           className="flex min-h-11 min-w-0 flex-1 flex-col justify-center sm:flex-none"
-          onClick={(event) => handleNavigate(event, NAV_ITEMS[0])}
+          aria-current={resolvedActive === 'today' ? 'page' : undefined}
         >
           <p className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0071e3] dark:text-[#2997ff] sm:block">
             KakaoBank News Analysis
@@ -110,7 +106,7 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
 
         <nav
           aria-label="주요 메뉴"
-          className="order-3 grid w-full grid-cols-3 rounded-full bg-slate-100 p-1 dark:bg-white/[0.06] sm:order-none sm:ml-auto sm:w-[16.5rem]"
+          className="order-3 grid w-full grid-cols-[1fr_1.65fr_1.65fr_1fr] rounded-full bg-slate-100 p-1 dark:bg-white/[0.06] md:order-none md:ml-auto md:w-[25rem]"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = resolvedActive === item.key;
@@ -119,9 +115,10 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
               <Link
                 key={item.key}
                 href={item.href}
+                prefetch={false}
                 onClick={(event) => handleNavigate(event, item)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] ${
+                className={`relative inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-1 text-[13px] sm:text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] ${
                   isActive
                     ? 'bg-white text-slate-950 shadow-sm dark:bg-white/15 dark:text-white'
                     : isPending

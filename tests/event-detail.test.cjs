@@ -56,3 +56,22 @@ test('missing, unavailable and merged events are distinct and redirects stay loc
   assert.equal((await state(308,'https://example.org/'+other)).state,'unavailable');
   assert.deepEqual(await state(308,'/v2/news/events/'+other),{state:'moved',id:other});
 });
+
+test('public feed uses bounded pages and distinguishes outages from no publications', async () => {
+  const card = {id, title:'사건', summary:'핵심', confidence:'MEDIUM', updatedAt:1700000000000, articleCount:3, sourceCount:2};
+  const api = load(async (url, options) => {
+    assert.equal(url,'https://fixture.test/v2/news/events?limit=13&offset=12');
+    assert.equal(options.cache,'no-store');
+    return Response.json([card]);
+  });
+  assert.deepEqual(await api.getEventFeed(2), [card]);
+  assert.deepEqual(await load(async()=>Response.json([])).getEventFeed(), []);
+  for (const data of [[card,card], [{...card,id:'../bad'}], [{...card,sourceCount:4}], {}]) {
+    assert.equal(await load(async()=>Response.json(data)).getEventFeed(), null);
+  }
+  assert.equal(await load(async()=>new Response(null,{status:503})).getEventFeed(),null);
+  let calls=0;
+  await load(()=>calls++, false).getEventFeed();
+  await load(()=>calls++).getEventFeed(-1);
+  assert.equal(calls,0);
+});

@@ -1,3 +1,4 @@
+import { getEventFeed } from '../src/services/events';
 import { showNewsLinks } from '../src/services/newsDiscovery';
 import type { Metadata } from 'next';
 import { NewsHome } from '../src/components/home/NewsHome';
@@ -8,16 +9,16 @@ import { getHomeData } from '../src/services/home';
 import { getPublishedTopics } from '../src/services/topics';
 
 export const metadata: Metadata = {
-  title: '카카오뱅크 뉴스 브리핑과 주요 이슈',
+  title: '최신 사건과 일일·주간 뉴스 브리핑',
   description:
-    '카카오뱅크 관련 뉴스를 이슈별로 묶고, 직접 영향과 다음 관찰 포인트를 매일 브리핑합니다.',
+    '여러 언론사의 보도를 사건별로 모아 핵심 요약과 근거 기사, 후속 보도를 전합니다.',
   alternates: {
     canonical: getSiteUrl() + '/',
   },
   openGraph: {
-    title: '카카오뱅크 뉴스 브리핑과 주요 이슈',
+    title: '최신 사건과 일일·주간 뉴스 브리핑',
     description:
-      '카카오뱅크 관련 뉴스를 이슈별로 묶고, 직접 영향과 다음 관찰 포인트를 매일 브리핑합니다.',
+      '여러 언론사의 보도를 사건별로 모아 핵심 요약과 근거 기사, 후속 보도를 전합니다.',
     url: getSiteUrl() + '/',
     siteName: SITE_NAME,
     locale: 'ko_KR',
@@ -28,10 +29,11 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const discover = await showNewsLinks();
-  const [home, topics, editions] = await Promise.all([
+  const [home, topics, editions, events] = await Promise.all([
     getHomeData(discover),
     getPublishedTopics(),
     discover ? latestEditions() : [],
+    discover ? getEventFeed(1, 4) : undefined,
   ]);
   const siteUrl = getSiteUrl();
   const structuredData = {
@@ -60,6 +62,7 @@ export default async function Page() {
       />
       <NewsHome
         home={home}
+        events={events}
         editions={editions}
         recentArticles={home.recentArticles}
         publishedTopicSlugs={topics.map((topic) => topic.slug)}
