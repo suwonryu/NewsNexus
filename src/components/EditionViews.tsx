@@ -72,7 +72,7 @@ export function EditionDetail({edition: e}: {edition: Edition}) {
     <footer className={'border-t pt-5 text-sm leading-7 ' + rule + ' ' + muted}>
       <h2 className="font-bold">분야별 주요 사건</h2>
       <p>{categories.filter(c => e.categories[c]).map(c => c + ' ' + e.categories[c] + '건').join(' · ')}</p>
-      <p className="mt-3">검수한 사건 요약에서 {e.aiSelected ? 'AI가 고른 문장' : '첫 핵심 문장'}을 실었습니다. 사건 상세에는 이후 보도도 반영됩니다.</p>
+      <p className="mt-3">기사 근거를 확인한 사건 요약에서 {e.aiSelected ? 'AI가 고른 문장' : '첫 핵심 문장'}을 실었습니다. 사건 상세에는 이후 보도도 반영됩니다.</p>
       <a className={'mt-4 inline-flex min-h-11 items-center font-semibold hover:underline ' + blue}
         href={'/briefings/' + e.period}>{periodLabels[e.period]} 브리핑 전체 보기</a>
     </footer>
