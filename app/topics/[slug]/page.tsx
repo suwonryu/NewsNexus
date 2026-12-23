@@ -100,73 +100,49 @@ export default async function TopicPage({ params, searchParams }: TopicPageProps
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <main className="min-h-screen px-4 pb-20 pt-5 sm:px-6 lg:px-8">
-        <div className="site-container">
-          <section className="mt-12 rounded-[30px] border border-white/70 bg-white/90 p-7 shadow-[0_24px_80px_rgba(15,23,42,0.1)] dark:border-white/10 dark:bg-[#18181a]/90 sm:p-10">
-            <p className="text-sm font-semibold text-[#0071e3] dark:text-[#2997ff]">주제별 흐름</p>
-            <h1 className="mt-3 text-4xl font-[760] tracking-[-0.045em] text-slate-950 dark:text-white sm:text-5xl">
-              {topic.title}
-            </h1>
-            <p className="mt-5 text-base leading-8 text-slate-600 dark:text-slate-300">
-              {topic.description}
-            </p>
-            {topic.trendSummary && (
-              <div className="mt-7 rounded-2xl bg-slate-50 p-5 dark:bg-white/5">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">최근 흐름</p>
-                <p className="mt-2 leading-7 text-slate-800 dark:text-slate-100">
-                  {topic.trendSummary}
-                </p>
-              </div>
-            )}
+      <main className="news-page news-page--read">
+        <header className="border-b border-slate-200 pb-5 dark:border-white/15">
+          <Link href="/explore" className="ui-text-link">← 이슈 탐색</Link>
+          <h1 className="page-title mt-1">{topic.title}</h1>
+          <p className="mt-3 max-w-[75ch] text-base leading-7 text-slate-700 dark:text-slate-200">{topic.description}</p>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">관련 브리핑 {topic.briefings.length}건</p>
+        </header>
+        {topic.trendSummary && (
+          <section className="news-panel mt-5 p-4 sm:p-5" aria-labelledby="topic-trend">
+            <h2 id="topic-trend" className="section-title">최근 흐름</h2>
+            <p className="mt-3 max-w-[75ch] text-[15px] leading-7 text-slate-700 dark:text-slate-200">{topic.trendSummary}</p>
           </section>
-
-          <section className="mt-12" aria-labelledby="topic-briefings">
-            <h2
-              id="topic-briefings"
-              className="text-2xl font-[730] tracking-[-0.035em] text-slate-950 dark:text-white"
-            >
-              함께 읽어볼 브리핑
-            </h2>
-            <ul className="mt-5 space-y-3">
-              {briefings.map((briefing) => (
+        )}
+        <section className="mt-6" aria-labelledby="topic-briefings">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="topic-briefings" className="section-title">관련 브리핑</h2>
+            {pageCount > 1 && <span className="text-sm text-slate-600 dark:text-slate-400">{page} / {pageCount}페이지</span>}
+          </div>
+          {briefings.length ? (
+            <ul className="news-panel divide-y divide-slate-200 overflow-hidden dark:divide-white/10">
+              {briefings.map(briefing => (
                 <li key={briefing.date}>
-                  <Link
-                    href={`/briefing/${briefing.date}`}
-                    className="group block rounded-[22px] border border-slate-200 bg-white/85 p-5 transition hover:border-[#0071e3]/40 hover:bg-white dark:border-white/10 dark:bg-white/[0.035] dark:hover:border-[#2997ff]/40"
-                  >
-                    <time className="text-xs font-semibold text-[#0066cc] dark:text-[#2997ff]">
-                      {briefing.date}
-                    </time>
-                    <h3 className="mt-2 text-lg font-[680] text-slate-950 group-hover:text-[#0066cc] dark:text-white dark:group-hover:text-[#2997ff]">
-                      {briefing.issueTitle}
-                    </h3>
-                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                      {briefing.issueSummary}
-                    </p>
+                  <Link href={`/briefing/${briefing.date}`}
+                    className="group grid gap-2 px-4 py-4 hover:bg-slate-50 dark:hover:bg-white/5 sm:grid-cols-[110px_minmax(0,1fr)_auto] sm:gap-4 sm:px-5">
+                    <time dateTime={briefing.date} className="text-sm font-semibold tabular-nums text-[#0066cc] dark:text-[#2997ff]">{briefing.date}</time>
+                    <div className="min-w-0">
+                      <h3 className="font-[700] leading-6 group-hover:text-[#0066cc] dark:group-hover:text-[#2997ff] sm:text-lg">{briefing.issueTitle}</h3>
+                      <p className="mt-1 line-clamp-2 max-w-[75ch] text-sm leading-6 text-slate-600 dark:text-slate-300">{briefing.issueSummary}</p>
+                    </div>
+                    <span aria-hidden className="hidden text-slate-500 sm:block">→</span>
                   </Link>
                 </li>
               ))}
             </ul>
-            {page < pageCount && (
-              <div className="mt-6">
-                <Link
-                  href={`/topics/${topic.slug}?page=${page + 1}`}
-                  className="inline-flex rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-white dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
-                >
-                  더 보기 ({page + 1}/{pageCount})
-                </Link>
-              </div>
-            )}
-            {page > 1 && (
-              <Link
-                href={page === 2 ? `/topics/${topic.slug}` : `/topics/${topic.slug}?page=${page - 1}`}
-                className="mt-4 inline-flex text-sm font-semibold text-[#0066cc] hover:underline dark:text-[#2997ff]"
-              >
-                ← 이전 항목
-              </Link>
-            )}
-          </section>
-        </div>
+          ) : <p className="news-panel p-4 text-sm text-slate-600 dark:text-slate-300">공개된 관련 브리핑이 없습니다.</p>}
+          {pageCount > 1 && (
+            <nav aria-label="관련 브리핑 페이지" className="mt-4 flex items-center justify-between gap-2">
+              {page > 1 ? <Link href={page === 2 ? `/topics/${topic.slug}` : `/topics/${topic.slug}?page=${page - 1}`} className="ui-action">← 더 최근</Link> : <span />}
+              <span className="text-sm text-slate-600 dark:text-slate-400">{page} / {pageCount}</span>
+              {page < pageCount ? <Link href={`/topics/${topic.slug}?page=${page + 1}`} className="ui-action">더 이전 →</Link> : <span />}
+            </nav>
+          )}
+        </section>
       </main>
     </>
   );

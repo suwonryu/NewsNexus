@@ -64,13 +64,25 @@ test('explore renders its controls while issues are pending and skips unused hom
 
 test('explore retains the home fallback only for empty current direct issues', async () => {
   let homeCalls = 0;
-  const page = explorePage(async () => ({ items: [] }), async () => { homeCalls++; return { topClusters: [{ id: 'fallback' }] }; });
+  const page = explorePage(async () => ({ items: [] }), async () => {
+    homeCalls++;
+    return { latestReadyBriefing: { date: '2026-10-14' }, topClusters: [{ id: 'fallback' }] };
+  });
   for (const params of [{}, { date: '2026-10-13' }, { relevance: 'INDUSTRY' }]) {
     const rendered = await page.default({ searchParams: Promise.resolve(params) });
     const clusters = await rendered.props.clusters;
     assert.equal(clusters.length, Object.keys(params).length === 0 ? 1 : 0);
   }
   assert.equal(homeCalls, 1);
+});
+
+test('explore does not display an older briefing’s issues as today’s news', async () => {
+  const page = explorePage(async () => ({ items: [] }), async () => ({
+    latestReadyBriefing: { date: '2026-10-13' },
+    topClusters: [{ id: 'older-issue' }],
+  }));
+  const rendered = await page.default({ searchParams: Promise.resolve({}) });
+  assert.deepEqual(await rendered.props.clusters, []);
 });
 
 test('ready briefing renders without waiting for supplemental APIs and reads without enqueueing', async () => {

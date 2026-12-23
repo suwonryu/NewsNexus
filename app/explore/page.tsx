@@ -64,74 +64,53 @@ function IssueExplorer({
   relevance: 'DIRECT' | 'INDUSTRY';
   clusters: Promise<HomeIssueCluster[]>;
 }) {
-  return (
-    <main className="min-h-screen px-4 pb-20 pt-5 sm:px-6 lg:px-8">
-      <div className="site-container">
-        <section className="mt-8 rounded-[26px] border border-slate-200 bg-white/85 p-5 shadow-[0_16px_48px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.035]">
-          <div className="mb-5">
-            <p className="text-sm font-semibold text-[#0071e3] dark:text-[#2997ff]">탐색</p>
-            <h1 className="mt-2 text-3xl font-[740] tracking-[-0.04em] text-slate-950 dark:text-white">
-              이슈별 보기
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-              날짜와 관심 범위를 고르면 그날의 주요 소식을 한눈에 살펴볼 수 있어요.
-            </p>
-          </div>
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <form method="get" className="flex flex-wrap items-end gap-3">
-              <input type="hidden" name="relevance" value={relevance} />
-              <label className="grid gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                날짜
-                <input
-                  type="date"
-                  name="date"
-                  defaultValue={date}
-                  className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus:border-[#0071e3] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 dark:border-white/15 dark:bg-black/20 dark:text-white"
-                />
-              </label>
-              <button
-                type="submit"
-                className="min-h-11 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white dark:bg-white dark:text-black"
-              >
-                날짜 적용
-              </button>
-            </form>
-            <nav className="flex gap-2" aria-label="탐색 보기">
-              <span className="rounded-full bg-[#0071e3] px-4 py-2 text-sm font-semibold text-white dark:bg-[#2997ff] dark:text-black">
-                이슈별
-              </span>
-              <Link
-                href={`/explore?view=articles&date=${date}`}
-                className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
-              >
-                기사별
-              </Link>
-            </nav>
-          </div>
+  const today = getKoreaIsoDate();
+  const previousDate = shiftDate(date, -1);
+  const nextDate = shiftDate(date, 1);
+  const dateHref = (value: string) => `/explore?date=${value}&relevance=${relevance}`;
 
-          <fieldset className="mt-5 border-t border-slate-200 pt-5 dark:border-white/10">
-            <legend className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-              관심 범위
-            </legend>
-            <div className="mt-2 flex gap-2">
-              <RelevanceLink
-                active={relevance === 'DIRECT'}
-                href={`/explore?date=${date}&relevance=DIRECT`}
-                label="카카오뱅크 소식"
-              />
-              <RelevanceLink
-                active={relevance === 'INDUSTRY'}
-                href={`/explore?date=${date}&relevance=INDUSTRY`}
-                label="금융권 흐름"
-              />
+  return (
+    <main className="news-page">
+      <section className="explore-controls news-panel p-3 sm:p-4 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-3" aria-label="이슈 탐색 조건">
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:gap-3">
+          <h1 className="text-xl font-[730] tracking-tight sm:text-2xl">이슈별 보기</h1>
+          <nav className="flex items-center gap-1" aria-label="탐색 보기">
+            <span aria-current="page" className="ui-action ui-action-primary">이슈별</span>
+            <Link href={`/explore?view=articles&date=${date}`} className="ui-action">기사별</Link>
+          </nav>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-white/10 lg:mt-0 lg:border-0 lg:pt-0">
+          <form method="get" className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            <input type="hidden" name="relevance" value={relevance} />
+            <Link href={dateHref(previousDate)} className="ui-action !px-3" aria-label="이전 날짜">←</Link>
+            <label className="sr-only" htmlFor="explore-date">탐색 날짜</label>
+            <input
+              id="explore-date"
+              type="date"
+              name="date"
+              defaultValue={date}
+              max={today}
+              required
+              className="ui-action min-w-0 !px-2 font-medium tabular-nums"
+            />
+            {date < today ? <Link href={dateHref(nextDate)} className="ui-action !px-3" aria-label="다음 날짜">→</Link> :
+              <span className="ui-action !px-3 opacity-40" aria-disabled="true" aria-label="다음 날짜">→</span>}
+            <button type="submit" className="ui-action">적용</button>
+            {date !== today && <Link href={dateHref(today)} className="ui-text-link">오늘</Link>}
+          </form>
+          <fieldset className="min-w-0">
+            <legend className="sr-only">관심 범위</legend>
+            <div className="flex flex-wrap gap-1.5">
+              <RelevanceLink active={relevance === 'DIRECT'} href={`/explore?date=${date}&relevance=DIRECT`} label="카카오뱅크 소식" />
+              <RelevanceLink active={relevance === 'INDUSTRY'} href={`/explore?date=${date}&relevance=INDUSTRY`} label="금융권 흐름" />
             </div>
           </fieldset>
-        </section>
+        </div>
+      </section>
 
-        <Suspense fallback={<ExploreResultsLoading />}>
-          <IssueResults date={date} relevance={relevance} clusters={clusters} />
-        </Suspense>
-      </div>
+      <Suspense fallback={<ExploreResultsLoading />}>
+        <IssueResults date={date} relevance={relevance} clusters={clusters} />
+      </Suspense>
     </main>
   );
 }
@@ -142,12 +121,13 @@ async function loadExploreClusters(date: string, relevance: 'DIRECT' | 'INDUSTRY
   if (issues.items.length > 0 || date !== getKoreaIsoDate() || relevance !== 'DIRECT') {
     return issues.items;
   }
-  return (await getHomeData(discover)).topClusters;
+  const home = await getHomeData(discover);
+  return home.latestReadyBriefing?.date === date ? home.topClusters : [];
 }
 
 function ExploreResultsLoading() {
   return (
-    <div role="status" className="mt-8 animate-pulse rounded-3xl bg-slate-100 p-8 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+    <div role="status" className="news-panel mt-5 p-5 text-sm text-slate-600 dark:text-slate-300">
       이슈 불러오는 중…
     </div>
   );
@@ -162,79 +142,107 @@ async function IssueResults({ date, relevance, clusters: pendingClusters }: {
   return (
     <>
       {clusters.length > 0 ? (
-        <section className="mt-8" aria-labelledby="cluster-list-heading">
+        <section className="mt-5 sm:mt-6" aria-labelledby="cluster-list-heading">
           <div className="flex items-center justify-between gap-4">
             <h2
               id="cluster-list-heading"
-              className="text-2xl font-[730] tracking-[-0.035em] text-slate-950 dark:text-white"
+              className="section-title"
             >
               {date} 이슈
             </h2>
-            <span className="text-sm text-slate-500 dark:text-slate-400">
-              주요 이슈 {clusters.length}개
-            </span>
+            <span className="text-sm text-slate-600 dark:text-slate-400">{clusters.length}개 이슈</span>
           </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            {clusters.map((cluster) => (
-              <article
-                key={cluster.id}
-                className="flex flex-col rounded-[22px] border border-slate-200 bg-white/90 p-5 shadow-[0_14px_42px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.04]"
-              >
-                <p className="text-xs font-semibold text-[#0066cc] dark:text-[#2997ff]">
-                  기사 {cluster.articleCount}건 · {cluster.sourceCount}개 매체
-                </p>
-                <h3 className="mt-2 text-xl font-[690] leading-7 text-slate-950 dark:text-white">
-                  {cluster.title}
-                </h3>
-                <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                  {cluster.summary}
-                </p>
-                <div className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700 dark:bg-black/20 dark:text-slate-200">
-                  <span className="font-semibold">왜 중요한가: </span>
-                  {cluster.impactReason}
-                </div>
-                {cluster.representativeArticleId && (
-                  <Link
-                    href={cluster.eventId ? `/events/${cluster.eventId}` : `/news/${cluster.representativeArticleId}`}
-                    className="mt-5 self-start text-sm font-semibold text-[#0066cc] hover:underline dark:text-[#2997ff]"
-                  >
-                    {cluster.eventId ? '사건 보기' : '대표 기사 보기'}
-                  </Link>
-                )}
-                {cluster.articles.length > (cluster.eventId ? 0 : 1) && (
-                  <details className="mt-4 border-t border-slate-200 pt-4 dark:border-white/10">
-                    <summary className="cursor-pointer text-sm font-semibold text-slate-600 hover:text-[#0066cc] dark:text-slate-300 dark:hover:text-[#2997ff]">
-                      {cluster.eventId ? `원문 기사 ${cluster.articles.length}건 보기` : `관련 기사 ${cluster.articles.length - 1}건 함께 보기`}
-                    </summary>
-                    <ul className="mt-3 space-y-2">
-                      {cluster.articles.slice(cluster.eventId ? 0 : 1).map((article) => (
-                        <li key={`${article.id ?? 'original'}:${article.link}`}>
-                          <Link
-                            href={cluster.eventId && /^https?:\/\//i.test(article.link) ? article.link : article.id ? `/news/${article.id}` : article.link}
-                            className="block rounded-xl bg-slate-50 px-3 py-2 text-sm leading-5 text-slate-700 hover:text-[#0066cc] dark:bg-black/20 dark:text-slate-200 dark:hover:text-[#2997ff]"
-                          >
-                            {article.title}
-                            <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
-                              {article.sourceName}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </article>
-            ))}
+          <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
+            {clusters.map((cluster) => {
+              const relatedArticles = cluster.eventId
+                ? cluster.articles
+                : cluster.articles.filter(article => article.id === null || article.id !== cluster.representativeArticleId);
+              return (
+                <article
+                  key={cluster.id}
+                  className="news-panel flex min-w-0 flex-col p-4 sm:p-5"
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+                    {cluster.bankImpact && <ImpactLabel impact={cluster.bankImpact} />}
+                    <span>기사 {cluster.articleCount}건 · {cluster.sourceCount}개 매체</span>
+                  </div>
+                  <h3 className="mt-2 text-lg font-[720] leading-snug sm:text-xl">
+                    {cluster.eventId || cluster.representativeArticleId ? (
+                      <Link href={cluster.eventId ? `/events/${cluster.eventId}` : `/news/${cluster.representativeArticleId}`}
+                        className="hover:text-[#0066cc] dark:hover:text-[#2997ff]">{cluster.title}</Link>
+                    ) : cluster.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                    {cluster.summary}
+                  </p>
+                  <div className="mt-3 border-t border-slate-200 pt-3 text-sm leading-6 text-slate-700 dark:border-white/10 dark:text-slate-200">
+                    <p className="mb-1 text-xs font-semibold text-slate-600 dark:text-slate-400">카카오뱅크 영향 근거</p>
+                    <p>{cluster.impactReason}</p>
+                  </div>
+                  {(cluster.eventId || cluster.representativeArticleId) && (
+                    <Link
+                      href={cluster.eventId ? `/events/${cluster.eventId}` : `/news/${cluster.representativeArticleId}`}
+                      className="ui-text-link self-start"
+                    >
+                      {cluster.eventId ? '사건 보기' : '대표 기사 보기'}
+                    </Link>
+                  )}
+                  {relatedArticles.length > 0 && (
+                    <details className="border-t border-slate-200 dark:border-white/10">
+                      <summary className="cursor-pointer py-3 text-sm font-semibold text-slate-600 hover:text-[#0066cc] dark:text-slate-300 dark:hover:text-[#2997ff]">
+                        {cluster.eventId ? `원문 기사 ${relatedArticles.length}건 보기` : `관련 기사 ${relatedArticles.length}건 함께 보기`}
+                      </summary>
+                      <ul className="mt-3 space-y-2">
+                        {relatedArticles.map((article) => (
+                          <li key={`${article.id ?? 'original'}:${article.link}`}>
+                            <Link
+                              href={cluster.eventId && /^https?:\/\//i.test(article.link) ? article.link : article.id ? `/news/${article.id}` : article.link}
+                              className="block rounded-xl bg-slate-50 px-3 py-2 text-sm leading-5 text-slate-700 hover:text-[#0066cc] dark:bg-black/20 dark:text-slate-200 dark:hover:text-[#2997ff]"
+                            >
+                              {article.title}
+                              <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                                {article.sourceName}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </article>
+              );
+            })}
           </div>
         </section>
       ) : (
-        <div className="mt-8 rounded-[24px] border border-dashed border-slate-300 bg-white/60 p-8 text-slate-600 dark:border-white/15 dark:bg-white/[0.025] dark:text-slate-300">
-          이날 눈여겨볼 {relevance === 'DIRECT' ? '카카오뱅크 소식' : '금융권 이슈'}은 아직
-          없어요. 기사별 보기에서 개별 뉴스를 살펴보세요.
+        <div className="news-panel mt-5 p-5">
+          <h2 className="section-title">정리된 이슈가 없습니다</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+            {date}의 {relevance === 'DIRECT' ? '카카오뱅크 소식' : '금융권 이슈'}는 아직 정리되지 않았습니다.
+          </p>
+          <Link href={`/explore?view=articles&date=${date}`} className="ui-text-link">이 날짜의 개별 기사 보기 →</Link>
         </div>
       )}
     </>
   );
+}
+
+const impactLabels = {
+  POSITIVE: ['긍정 영향', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200'],
+  NEGATIVE: ['부정 영향', 'bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200'],
+  NEUTRAL: ['중립', 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200'],
+  MIXED: ['혼합 영향', 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200'],
+} as const;
+
+function ImpactLabel({ impact }: { impact: keyof typeof impactLabels }) {
+  const [label, styles] = impactLabels[impact];
+  return <span className={`rounded-md px-2 py-1 font-semibold ${styles}`}>{label}</span>;
+}
+
+function shiftDate(date: string, days: number) {
+  const value = new Date(date + 'T00:00:00Z');
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
 }
 
 function RelevanceLink({
@@ -250,11 +258,7 @@ function RelevanceLink({
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`rounded-full px-4 py-2 text-sm font-semibold ${
-        active
-          ? 'bg-blue-50 text-[#0066cc] ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-[#2997ff] dark:ring-blue-400/20'
-          : 'bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300'
-      }`}
+      className={`ui-action ${active ? 'ui-action-primary' : ''}`}
     >
       {label}
     </Link>

@@ -24,11 +24,14 @@ export default async function Detail({params}: Props) {
   if (result.state === 'unavailable') return <EditionError />;
   if (result.state !== 'ready' || !result.editions[0]) notFound();
   const edition = result.editions[0];
-  return <main className="mx-auto max-w-3xl px-5 pb-20 pt-6 sm:pt-10">
+  return <main className="news-page news-page--read">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:collectionGraph(
       '/briefings/'+period+'/'+date, date+' '+periodLabels[edition.period]+' 종합 브리핑','/briefings/'+period,
       edition.items.map(i => ({path:'/events/'+i.id,title:i.title})))}} />
-    <EditionNav period={edition.period} />
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <a className="ui-text-link" href={'/briefings/' + edition.period}>← {periodLabels[edition.period]} 브리핑 목록</a>
+      <EditionNav period={edition.period} />
+    </div>
     <EditionDetail edition={edition} />
   </main>;
 }

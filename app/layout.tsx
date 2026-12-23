@@ -69,7 +69,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" suppressHydrationWarning>
-      <body className="transition-colors duration-300">
+      <body>
         <script dangerouslySetInnerHTML={{ __html: themeInitializerScript }} />
         <ThemeProvider>
           <WebVitalsReporter />

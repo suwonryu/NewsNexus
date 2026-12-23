@@ -14,8 +14,8 @@ export function EventTimeline({ claims, sources }: { claims: EventClaim[]; sourc
   })).sort((a,b) => (b.at || 0) - (a.at || 0));
   if (!rows.length) return null;
   return (
-    <section className="mt-10" aria-labelledby="timeline-heading">
-      <h2 id="timeline-heading" className="text-xl font-bold tracking-tight">주요 진행 상황</h2>
+    <section className="mt-6" aria-labelledby="timeline-heading">
+      <h2 id="timeline-heading" className="section-title">주요 진행 상황</h2>
       <ol className="ml-1 mt-5 border-l border-black/15 dark:border-white/20">
         {rows.map(({claim,at},i) => (
           <li className="relative pb-7 pl-6 last:pb-0" key={i}>

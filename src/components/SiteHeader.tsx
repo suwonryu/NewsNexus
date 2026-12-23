@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type MouseEvent, useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { SITE_NAME } from '../lib/siteMetadata';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -17,11 +17,14 @@ const NAV_ITEMS: Array<{
   key: SiteSection;
   href: string;
   label: string;
+  shortLabel?: string;
 }> = [
+  { key: 'today', href: '/', label: '오늘' },
   { key: 'events', href: '/events', label: '사건' },
-  { key: 'daily', href: '/briefings/daily', label: '일일 브리핑' },
-  { key: 'weekly', href: '/briefings/weekly', label: '주간 브리핑' },
+  { key: 'daily', href: '/briefings/daily', label: '일일 브리핑', shortLabel: '일일' },
+  { key: 'weekly', href: '/briefings/weekly', label: '주간 브리핑', shortLabel: '주간' },
   { key: 'explore', href: '/explore', label: '탐색' },
+  { key: 'briefings', href: '/archive', label: '지난 브리핑', shortLabel: '보관함' },
 ];
 
 function getActiveSection(pathname: string): SiteSection | undefined {
@@ -33,12 +36,11 @@ function getActiveSection(pathname: string): SiteSection | undefined {
   if (
     pathname === '/archive' ||
     pathname.startsWith('/briefing/') ||
-    pathname.startsWith('/briefings/') ||
-    pathname.startsWith('/topics/')
+    pathname.startsWith('/briefings/')
   ) {
     return 'briefings';
   }
-  if (pathname === '/explore' || pathname.startsWith('/news/')) {
+  if (pathname === '/explore' || pathname.startsWith('/news/') || pathname.startsWith('/topics/')) {
     return 'explore';
   }
   return undefined;
@@ -46,12 +48,27 @@ function getActiveSection(pathname: string): SiteSection | undefined {
 
 export function SiteHeader({ active, className }: SiteHeaderProps) {
   const pathname = usePathname();
+  const headerRef = useRef<HTMLElement>(null);
   const [pendingKey, setPendingKey] = useState<SiteSection | null>(null);
   const resolvedActive = active ?? getActiveSection(pathname);
 
   useEffect(() => {
     setPendingKey(null);
   }, [pathname]);
+
+  useEffect(() => {
+    const shell = headerRef.current?.closest('.site-header-shell');
+    if (!shell) return;
+    const updateHeight = () =>
+      document.documentElement.style.setProperty('--site-header-height', `${shell.clientHeight}px`);
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(shell);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--site-header-height');
+    };
+  }, []);
 
   const handleNavigate = (
     event: MouseEvent<HTMLAnchorElement>,
@@ -67,8 +84,8 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
       return;
     }
 
-    if (pathname === item.href && window.location.search === '') {
-      event.preventDefault();
+    if (pathname === item.href) {
+      if (window.location.search === '') event.preventDefault();
       setPendingKey(null);
       return;
     }
@@ -86,27 +103,24 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
         />
       )}
       <header
-        className={`flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 pb-4 dark:border-white/10 ${
+        ref={headerRef}
+        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200/90 dark:border-white/10 lg:gap-5 lg:pb-1 ${
           className ?? ''
         }`}
         aria-busy={pendingKey !== null}
       >
         <Link
           href="/"
-          className="flex min-h-11 min-w-0 flex-1 flex-col justify-center sm:flex-none"
-          aria-current={resolvedActive === 'today' ? 'page' : undefined}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 lg:flex-none"
         >
-          <p className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0071e3] dark:text-[#2997ff] sm:block">
-            KakaoBank News Analysis
-          </p>
-          <p className="text-base font-[700] leading-tight tracking-[-0.03em] text-slate-950 dark:text-white sm:mt-1 sm:text-lg">
+          <p className="text-base font-[750] leading-tight tracking-[-0.03em] text-slate-950 dark:text-white sm:text-lg">
             {SITE_NAME}
           </p>
         </Link>
 
         <nav
           aria-label="주요 메뉴"
-          className="order-3 grid w-full grid-cols-[1fr_1.65fr_1.65fr_1fr] rounded-full bg-slate-100 p-1 dark:bg-white/[0.06] md:order-none md:ml-auto md:w-[25rem]"
+          className="order-3 grid w-full grid-cols-6 lg:order-none lg:ml-auto lg:flex lg:w-auto lg:gap-1"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = resolvedActive === item.key;
@@ -118,15 +132,17 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
                 prefetch={false}
                 onClick={(event) => handleNavigate(event, item)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-1 text-[13px] sm:text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] ${
+                aria-label={item.label}
+                className={`relative inline-flex min-h-11 items-center justify-center whitespace-nowrap border-b-2 px-1 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#0071e3] sm:text-sm lg:px-3 ${
                   isActive
-                    ? 'bg-white text-slate-950 shadow-sm dark:bg-white/15 dark:text-white'
+                    ? 'border-[#0066cc] text-[#0066cc] dark:border-[#2997ff] dark:text-[#2997ff]'
                     : isPending
-                      ? 'bg-blue-50 text-[#0066cc] dark:bg-blue-500/15 dark:text-[#2997ff]'
-                      : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                      ? 'border-transparent text-[#0066cc] dark:text-[#2997ff]'
+                      : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
-                <span>{item.label}</span>
+                <span className="lg:hidden">{item.shortLabel ?? item.label}</span>
+                <span className="hidden lg:inline">{item.label}</span>
                 {isPending && (
                   <span
                     className="absolute right-2 h-1.5 w-1.5 animate-pulse rounded-full bg-[#0071e3] dark:bg-[#2997ff]"

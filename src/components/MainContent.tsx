@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type SVGProps } from 'react';
+import { useCallback, useEffect, useState, type Ref, type SVGProps } from 'react';
 import ReactMarkdown from 'react-markdown';
 import type { ArticleDetail, ArticleListItem } from '../types/article';
 
@@ -10,6 +10,7 @@ interface MainContentProps {
   pendingArticle: ArticleListItem | null;
   articleDetail: ArticleDetail | null;
   isLoading: boolean;
+  scrollRef?: Ref<HTMLElement>;
   className?: string;
 }
 
@@ -19,6 +20,7 @@ function MainContent({
   pendingArticle,
   articleDetail,
   isLoading,
+  scrollRef,
   className,
 }: MainContentProps) {
   const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied' | 'error'>('idle');
@@ -164,11 +166,18 @@ function MainContent({
         return null;
     }
   };
-  const containerClassName = `overflow-visible rounded-[18px] border border-[#d2d2d7] bg-white/95 p-6 shadow-[0_8px_28px_rgba(0,0,0,0.06)] transition dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_18px_44px_rgba(0,0,0,0.36)] ${className ?? ''}`;
+  const containerClassName = `news-panel overflow-visible p-4 sm:p-6 [overflow-wrap:anywhere] ${className ?? ''}`;
+  const containerProps = {
+    ref: scrollRef,
+    tabIndex: scrollRef ? 0 : undefined,
+    'aria-label': '기사 상세',
+    'data-article-scroll': scrollRef ? '' : undefined,
+    className: containerClassName,
+  };
 
   if (!selectedDate) {
     return (
-      <main className={containerClassName}>
+      <main {...containerProps}>
         <p className="text-slate-600 dark:text-slate-300">먼저 살펴볼 날짜를 골라주세요.</p>
       </main>
     );
@@ -176,31 +185,40 @@ function MainContent({
 
   if (pendingArticle) {
     return (
-      <main className={containerClassName}>
-        <p className="mb-2 text-xs uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Article Detail</p>
-        <h2 className="mb-2 text-3xl font-[650] text-slate-900 dark:text-slate-50">{pendingArticle.title}</h2>
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">핵심 내용을 불러오고 있어요.</p>
-        <div className="mt-4 space-y-2 animate-pulse">
-          <div className="h-4 w-full rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="h-4 w-[92%] rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="h-4 w-[88%] rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="h-4 w-[74%] rounded bg-slate-200 dark:bg-slate-800" />
-        </div>
+      <main {...containerProps}>
+        <h2 className="mb-2 text-2xl font-[720] leading-snug sm:text-3xl">{pendingArticle.title}</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{pendingArticle.sourceName} · {pendingArticle.publishedDate}</p>
+        {pendingArticle.id !== null && isLoading ? (
+          <div role="status" className="mt-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300">핵심 내용을 불러오고 있습니다.</p>
+            <div className="mt-3 space-y-2 animate-pulse" aria-hidden="true">
+              <div className="h-4 w-full rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-11/12 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
+            </div>
+          </div>
+        ) : (
+          <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">
+            {pendingArticle.id === null ? '이 기사는 원문에서 확인할 수 있습니다.' : '기사 요약을 불러오지 못했습니다. 원문을 확인해 주세요.'}
+          </p>
+        )}
+        <a href={pendingArticle.link} target="_blank" rel="noreferrer" className="ui-action ui-action-primary mt-4">원문 보기 ↗</a>
       </main>
     );
   }
 
   if (selectedArticleId === null) {
     return (
-      <main className={containerClassName}>
-        <p className="text-slate-600 dark:text-slate-300">읽고 싶은 기사를 선택해 주세요.</p>
+      <main {...containerProps}>
+        <h2 className="section-title">기사 선택</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">읽고 싶은 기사를 선택해 주세요.</p>
       </main>
     );
   }
 
   if (isLoading && !articleDetail) {
     return (
-      <main className={containerClassName}>
+      <main {...containerProps}>
         <p className="text-slate-600 dark:text-slate-300">불러오는 중...</p>
       </main>
     );
@@ -208,17 +226,17 @@ function MainContent({
 
   if (!articleDetail) {
     return (
-      <main className={containerClassName}>
-        <p className="text-slate-600 dark:text-slate-300">읽고 싶은 기사를 선택해 주세요.</p>
+      <main {...containerProps}>
+        <h2 className="section-title">기사 요약을 불러오지 못했습니다</h2>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">다른 기사를 선택하거나 페이지를 새로고침해 주세요.</p>
       </main>
     );
   }
 
   return (
-    <main className={containerClassName}>
-      <p className="mb-2 text-xs uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Article Detail</p>
+    <main {...containerProps}>
       <div className="mb-2 flex items-start justify-between gap-3">
-        <h2 className="min-w-0 flex-1 text-3xl font-[650] text-slate-900 dark:text-slate-50">
+        <h2 className="min-w-0 flex-1 text-2xl font-[720] leading-snug text-slate-900 dark:text-slate-50 sm:text-3xl">
           {articleDetail.title}
         </h2>
         <button
@@ -226,7 +244,7 @@ function MainContent({
           onClick={handleShare}
           aria-label="기사 링크 공유"
           title={shareStatus === 'copied' ? '링크 복사됨' : '기사 링크 공유'}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#d2d2d7] bg-white text-slate-500 transition hover:border-[#0071e3] hover:text-[#0066cc] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-[#424245] dark:bg-[#272729] dark:text-slate-300 dark:hover:border-[#2997ff] dark:hover:text-[#2997ff] dark:focus-visible:ring-offset-[#1d1d1f]"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#d2d2d7] bg-white text-slate-500 transition hover:border-[#0071e3] hover:text-[#0066cc] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-[#424245] dark:bg-[#272729] dark:text-slate-300 dark:hover:border-[#2997ff] dark:hover:text-[#2997ff] dark:focus-visible:ring-offset-[#1d1d1f]"
         >
           <ShareIcon className="h-[1.05rem] w-[1.05rem]" />
         </button>
@@ -292,7 +310,7 @@ function MainContent({
           {shareStatus === 'error' && '링크를 공유하지 못했습니다.'}
         </p>
       )}
-      <article className="prose prose-slate mt-6 max-w-none font-[420] leading-7 dark:prose-invert [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:my-1">
+      <article className="mt-5 max-w-[75ch] text-[15px] leading-7 text-slate-800 dark:text-slate-200 sm:text-base [&_p]:my-3 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:my-1">
         <ReactMarkdown>{getSummaryText(articleDetail.summary)}</ReactMarkdown>
       </article>
       <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100">
@@ -307,7 +325,7 @@ function MainContent({
         href={articleDetail.link}
         target="_blank"
         rel="noreferrer"
-        className="mt-6 inline-flex w-full items-center justify-center rounded-lg border border-[#0071e3] bg-[#0071e3] px-4 py-2 text-sm font-medium text-white transition hover:border-[#0066cc] hover:bg-[#0066cc] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1d1d1f] md:font-semibold"
+        className="ui-action ui-action-primary mt-5 w-full"
       >
         원문 보기
       </a>

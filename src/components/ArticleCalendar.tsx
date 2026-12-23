@@ -10,27 +10,45 @@ interface ArticleCalendarProps {
 
 export default function ArticleCalendar({ dateTree, selectedDate, onSelectDate }: ArticleCalendarProps) {
   const today = getKoreaIsoDate();
-  const [month, setMonth] = useState(() => (selectedDate ?? today).slice(0, 7));
   const availableDates = useMemo(
     () => new Set(dateTree.flatMap((year) => year.months.flatMap((month) => month.days))),
     [dateTree],
   );
+  const availableMonths = useMemo(
+    () => [...new Set([...availableDates].map(date => date.slice(0, 7)))].sort(),
+    [availableDates],
+  );
+  const [month, setMonth] = useState(() => (selectedDate ?? today).slice(0, 7));
+  const years = [...new Set([...availableMonths, month].map(value => value.slice(0, 4)))].sort().reverse();
+  const monthsInYear = [...new Set([...availableMonths, month].filter(value => value.startsWith(month.slice(0, 4))))].sort();
+  const monthIndex = availableMonths.indexOf(month);
   const [year, monthNumber] = month.split('-').map(Number);
   const firstWeekday = new Date(year, monthNumber - 1, 1).getDay();
   const dayCount = new Date(year, monthNumber, 0).getDate();
   const cellCount = Math.ceil((firstWeekday + dayCount) / 7) * 7;
   const moveMonth = (offset: number) => {
-    const next = new Date(year, monthNumber - 1 + offset, 1);
-    setMonth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`);
+    const next = availableMonths[monthIndex + offset];
+    if (next) setMonth(next);
   };
-  const navigationClass = 'h-10 rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0071e3] dark:text-slate-200 dark:hover:bg-white/10';
+  const changeYear = (value: string) => {
+    const months = availableMonths.filter(candidate => candidate.startsWith(value));
+    setMonth(months.find(candidate => candidate.endsWith(month.slice(4))) ?? months.at(-1) ?? month);
+  };
+  const navigationClass = 'ui-action !px-2 disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <button type="button" aria-label="이전 달" className={navigationClass} onClick={() => moveMonth(-1)}>‹</button>
-        <h3 aria-live="polite" className="font-semibold text-slate-900 dark:text-white">{year}년 {monthNumber}월</h3>
-        <button type="button" aria-label="다음 달" className={navigationClass} onClick={() => moveMonth(1)}>›</button>
+        <button type="button" aria-label="이전 달" disabled={monthIndex <= 0} className={navigationClass} onClick={() => moveMonth(-1)}>‹</button>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <select aria-label="연도 선택" className="ui-action !px-2" value={String(year)} onChange={event => changeYear(event.target.value)}>
+            {years.map(value => <option key={value} value={value}>{value}년</option>)}
+          </select>
+          <select aria-label="월 선택" className="ui-action !px-2" value={month} onChange={event => setMonth(event.target.value)}>
+            {monthsInYear.map(value => <option key={value} value={value}>{Number(value.slice(5))}월</option>)}
+          </select>
+        </div>
+        <button type="button" aria-label="다음 달" disabled={monthIndex === -1 || monthIndex >= availableMonths.length - 1} className={navigationClass} onClick={() => moveMonth(1)}>›</button>
       </div>
       <div className="grid grid-cols-7 text-center">
         {['일', '월', '화', '수', '목', '금', '토'].map((day) => (
@@ -47,7 +65,7 @@ export default function ArticleCalendar({ dateTree, selectedDate, onSelectDate }
               key={date}
               type="button"
               disabled={!available}
-              aria-label={`${year}년 ${monthNumber}월 ${day}일${available ? ', 기사 있음' : ', 기사 없음'}`}
+              aria-label={`${year}년 ${monthNumber}월 ${day}일${available ? ', 선택 가능' : ', 선택 불가'}`}
               aria-pressed={selected}
               aria-current={date === today ? 'date' : undefined}
               onClick={() => onSelectDate(date)}
@@ -60,7 +78,7 @@ export default function ArticleCalendar({ dateTree, selectedDate, onSelectDate }
         })}
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-white/10">
-        <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-[#0071e3] dark:bg-[#2997ff]" />기사가 있는 날짜</p>
+        <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-[#0071e3] dark:bg-[#2997ff]" />선택 가능한 날짜</p>
         <button type="button" className={navigationClass} onClick={() => {
           setMonth(today.slice(0, 7));
           if (availableDates.has(today)) onSelectDate(today);

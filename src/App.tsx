@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ArticleCalendar from './components/ArticleCalendar';
+import { getKoreaIsoDate as getTodayIsoDate } from './lib/koreaDate';
 import SubMenu from './components/SubMenu';
 import MainContent from './components/MainContent';
 import {
@@ -16,20 +17,17 @@ const ARTICLE_LIST_PAGE_SIZE = 20;
 const EMPTY_ARTICLES: ArticleListItem[] = [];
 const HISTORY_SELECTED_DATE_KEY = '__newsnexusSelectedDate';
 
-function getTodayIsoDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function getAdjacentDate(date: string | null, offset: number, dateTree: DateTreeYear[]) {
+  if (!date) return null;
+  const next = new Date(date + 'T00:00:00Z');
+  next.setUTCDate(next.getUTCDate() + offset);
+  if (Number.isNaN(next.getTime())) return null;
+  const isoDate = next.toISOString().slice(0, 10);
+  return dateTree.some(year => year.months.some(month => month.days.includes(isoDate))) ? isoDate : null;
 }
 
 function getBriefingHref(date: string | null): string {
   return `/briefing/${date ?? getTodayIsoDate()}`;
-}
-
-function isCurrentIsoDate(date: string | null): boolean {
-  return date === getTodayIsoDate();
 }
 
 function normalizeToIsoDate(date: string | undefined): string | null {
@@ -260,6 +258,8 @@ function App({
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [isListLoading, setIsListLoading] = useState(false);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const loadMoreRequestRef = useRef<{ date: string; cursor: string } | null>(null);
   const [articleDetail, setArticleDetail] = useState<ArticleDetail | null>(initialArticleDetail);
   const [isDetailLoading, setIsDetailLoading] = useState(
     initialArticleId !== null && initialArticleDetail === null,
@@ -267,10 +267,14 @@ function App({
   const [isDateSheetOpen, setIsDateSheetOpen] = useState(false);
   const mobileListScrollRef = useRef(0);
   const dateDialogRef = useRef<HTMLDivElement | null>(null);
-  const articleBodyRef = useRef<HTMLDivElement | null>(null);
+  const articleBodyRef = useRef<HTMLElement | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'detail'>(() =>
     initialArticleId !== null ? 'detail' : 'list',
   );
+
+  useEffect(() => {
+    articleBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [selectedArticleId, selectedArticleKey, selectedDate]);
 
   useEffect(() => {
     const nextSelectedDate =
@@ -365,6 +369,10 @@ function App({
   useEffect(() => {
     let disposed = false;
 
+    loadMoreRequestRef.current = null;
+    setIsFetchingMore(false);
+    setLoadMoreError(false);
+
     if (!selectedDate) {
       setArticles([]);
       setNextCursor(null);
@@ -382,6 +390,10 @@ function App({
       setArticles(initialArticles);
       setNextCursor(initialNextCursor);
       setHasMore(initialHasMore);
+    } else {
+      setArticles([]);
+      setNextCursor(null);
+      setHasMore(false);
     }
 
     const loadArticles = async () => {
@@ -512,7 +524,6 @@ function App({
       } catch {
         if (!disposed) {
           setArticleDetail(null);
-          setPendingArticle(null);
         }
       } finally {
         if (!disposed) {
@@ -597,6 +608,8 @@ function App({
     }
 
     mobileListScrollRef.current = 0;
+    loadMoreRequestRef.current = null;
+    setLoadMoreError(false);
     setSelectedDate(date);
     setSelectedArticleId(null);
     setSelectedArticleKey(null);
@@ -620,15 +633,17 @@ function App({
   };
 
   const handleSelectArticle = (article: ArticleListItem) => {
-    const isMobile = window.matchMedia('(max-width: 767px)').matches;
+    const isMobile = window.matchMedia('(max-width: 1023px)').matches;
     if (isMobile && mobileView === 'list') {
       mobileListScrollRef.current = window.scrollY;
     }
     const articleKey = getArticleKey(article);
     if (articleKey === selectedArticleKey) {
+      setMobileView('detail');
       if (isMobile) {
-        setMobileView('detail');
         requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      } else {
+        articleBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
       }
       return;
     }
@@ -636,10 +651,6 @@ function App({
     setSelectedArticleKey(articleKey);
 
     if (article.id === null) {
-      if (selectedDate !== getTodayIsoDate()) {
-        return;
-      }
-
       setSelectedArticleId(null);
       setPendingArticle(article);
       setArticleDetail(null);
@@ -652,14 +663,8 @@ function App({
         );
       }
     } else {
-      if (isMobile) {
-        setPendingArticle(article);
-      } else {
-        setPendingArticle(null);
-      }
-      if (isMobile) {
-        setArticleDetail(null);
-      }
+      setPendingArticle(article);
+      setArticleDetail(null);
       setIsDetailLoading(true);
       setSelectedArticleId(article.id);
       const targetPath = `/news/${article.id}`;
@@ -668,13 +673,10 @@ function App({
       }
     }
 
+    setMobileView('detail');
     if (isMobile) {
-      setMobileView('detail');
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     }
-    requestAnimationFrame(() => {
-      const top = isMobile ? 0 : (articleBodyRef.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 100;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
-    });
   };
 
   const handleShowArticleList = useCallback(() => {
@@ -691,20 +693,27 @@ function App({
   }, [selectedDate]);
 
   const handleLoadMore = useCallback(async () => {
-    if (!selectedDate || !nextCursor || isListLoading || isFetchingMore) {
+    if (!selectedDate || !nextCursor || isListLoading || isFetchingMore || loadMoreRequestRef.current) {
       return;
     }
 
+    const request = { date: selectedDate, cursor: nextCursor };
+    loadMoreRequestRef.current = request;
+    setLoadMoreError(false);
     setIsFetchingMore(true);
     try {
-      const response = await fetchArticlesByDate(selectedDate, nextCursor);
+      const response = await fetchArticlesByDate(request.date, request.cursor);
+      if (loadMoreRequestRef.current !== request) return;
       setArticles((prev) => dedupeArticles([...prev, ...response.items]));
       setNextCursor(response.nextCursor);
       setHasMore(response.hasNext);
     } catch {
-      setHasMore(false);
+      if (loadMoreRequestRef.current === request) setLoadMoreError(true);
     } finally {
-      setIsFetchingMore(false);
+      if (loadMoreRequestRef.current === request) {
+        loadMoreRequestRef.current = null;
+        setIsFetchingMore(false);
+      }
     }
   }, [selectedDate, nextCursor, isListLoading, isFetchingMore]);
 
@@ -714,7 +723,7 @@ function App({
     }
 
     const prevOverflow = document.body.style.overflow;
-    if (window.matchMedia('(max-width: 767px)').matches) {
+    if (window.matchMedia('(max-width: 1023px)').matches) {
       document.body.style.overflow = 'hidden';
     }
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -723,9 +732,9 @@ function App({
 
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === 'Tab' && dialog) {
-        const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
-        const first = buttons[0];
-        const last = buttons[buttons.length - 1];
+        const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), input:not(:disabled), a[href]'));
+        const first = controls[0];
+        const last = controls[controls.length - 1];
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last?.focus();
@@ -747,62 +756,61 @@ function App({
     };
   }, [isDateSheetOpen]);
 
+  const previousDate = getAdjacentDate(selectedDate, -1, dateTree);
+  const nextDate = getAdjacentDate(selectedDate, 1, dateTree);
+
   return (
-    <div className="mobile-app-shell mx-auto max-w-[1320px] md:min-h-screen md:px-8 md:pb-6 md:pt-5">
-      <section className="relative my-3 rounded-[18px] border border-[#d2d2d7] bg-white/95 px-4 py-3 shadow-[0_8px_28px_rgba(0,0,0,0.06)] transition dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_18px_44px_rgba(0,0,0,0.36)]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-[#0071e3] dark:text-[#2997ff]">탐색</p>
-            <h1
-              className="mt-1 max-w-3xl text-lg font-[680] text-slate-950 dark:text-white md:text-xl"
-              title={articleDetail?.title ?? pendingArticle?.title ?? undefined}
-            >
-              {selectedArticleId !== null || pendingArticle
-                ? articleDetail?.title ?? pendingArticle?.title ?? '기사 상세'
-                : '기사별 보기'}
-            </h1>
-          </div>
+    <div className="article-explorer mobile-app-shell mx-auto max-w-[1384px] lg:flex lg:h-full lg:w-full lg:min-h-0 lg:flex-col lg:gap-3 lg:px-8 lg:py-4">
+      <section className="news-panel relative mb-3 p-3 lg:mb-0 lg:flex lg:shrink-0 lg:flex-wrap lg:items-center lg:justify-between lg:gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:flex-1">
+          <h1 className="text-lg font-[730] tracking-tight text-slate-950 dark:text-white lg:text-xl">기사별 보기</h1>
           <nav className="flex gap-2" aria-label="탐색 보기">
             <Link
               href={`/explore?date=${selectedDate ?? getTodayIsoDate()}`}
-              className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+              className="ui-action"
             >
               이슈별
             </Link>
             <span
               aria-current="page"
-              className="rounded-full bg-[#0071e3] px-4 py-2 text-sm font-semibold text-white dark:bg-[#2997ff] dark:text-black"
+              className="ui-action ui-action-primary"
             >
               기사별
             </span>
           </nav>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-white/10">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 dark:border-white/10 lg:mt-0 lg:border-t-0 lg:pt-0">
           <div className="flex flex-wrap items-center gap-2">
             {selectedDate && (
               <Link
                 href={getBriefingHref(selectedDate)}
-                className="inline-flex items-center rounded-full border border-[#0071e3] bg-[#0071e3] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#0066cc] hover:bg-[#0066cc] dark:border-[#2997ff] dark:bg-[#2997ff] dark:text-black"
+                className="ui-action"
               >
-                {isCurrentIsoDate(selectedDate) ? '오늘 소식 정리 중' : '브리핑 보기'}
+                브리핑 보기
               </Link>
             )}
           </div>
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={isDateSheetOpen}
-            aria-controls="article-date-calendar"
-            onClick={() => {
-              setIsDateSheetOpen(true);
-            }}
-            className="inline-flex items-center rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#0071e3] hover:text-[#0066cc] dark:border-[#424245] dark:bg-[#272729] dark:text-slate-200 dark:hover:border-[#2997ff] dark:hover:text-[#2997ff]"
-          >
-            {selectedDate ?? '날짜 선택'}
-          </button>
+          <div className="flex items-center gap-1">
+            <button type="button" className="ui-action !px-2.5 disabled:opacity-40" disabled={!previousDate}
+              aria-label="이전 날짜" onClick={() => previousDate && handleSelectDate(previousDate)}>←</button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={isDateSheetOpen}
+              aria-controls="article-date-calendar"
+              onClick={() => {
+                setIsDateSheetOpen(true);
+              }}
+              className="ui-action tabular-nums"
+            >
+              {selectedDate ?? '날짜 선택'}
+            </button>
+            <button type="button" className="ui-action !px-2.5 disabled:opacity-40" disabled={!nextDate}
+              aria-label="다음 날짜" onClick={() => nextDate && handleSelectDate(nextDate)}>→</button>
+          </div>
         </div>
         <div
-          className={`fixed inset-0 z-50 md:absolute md:inset-auto md:right-0 md:top-full md:mt-2 md:w-[360px] transition-[visibility] duration-300 ${
+          className={`fixed inset-0 z-50 lg:absolute lg:inset-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[360px] transition-[visibility] duration-300 ${
             isDateSheetOpen ? 'visible' : 'invisible'
           }`}
         >
@@ -810,9 +818,9 @@ function App({
             type="button"
             aria-label="날짜 메뉴 닫기"
             onClick={() => setIsDateSheetOpen(false)}
-            className={`absolute inset-0 md:fixed md:backdrop-blur-none backdrop-blur-[1px] transition-opacity duration-300 ${
+            className={`absolute inset-0 lg:fixed lg:backdrop-blur-none backdrop-blur-[1px] transition-opacity duration-300 ${
               isDateSheetOpen
-                ? 'bg-slate-900/40 md:bg-transparent opacity-100 pointer-events-auto dark:bg-slate-950/65 md:dark:bg-transparent'
+                ? 'bg-slate-900/40 lg:bg-transparent opacity-100 pointer-events-auto dark:bg-slate-950/65 lg:dark:bg-transparent'
                 : 'bg-slate-900/0 opacity-0 pointer-events-none'
             }`}
           />
@@ -822,17 +830,17 @@ function App({
             role="dialog"
             aria-modal="true"
             aria-labelledby="article-date-calendar-title"
-            className={`absolute bottom-0 left-0 right-0 max-h-[78dvh] overflow-y-auto overscroll-contain md:relative md:inset-auto md:w-full md:rounded-[20px] rounded-t-[28px] border-t border-[#d2d2d7] bg-white px-5 pb-6 pt-4 shadow-[0_-20px_40px_rgba(0,0,0,0.16)] transition-transform duration-300 ease-out dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_-20px_48px_rgba(0,0,0,0.5)] ${
-              isDateSheetOpen ? 'translate-y-0' : 'translate-y-full md:translate-y-2'
+            className={`absolute bottom-0 left-0 right-0 max-h-[78dvh] overflow-y-auto overscroll-contain lg:relative lg:inset-auto lg:w-full lg:rounded-[20px] rounded-t-[28px] border-t border-[#d2d2d7] bg-white px-5 pb-6 pt-4 shadow-[0_-20px_40px_rgba(0,0,0,0.16)] transition-transform duration-300 ease-out dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_-20px_48px_rgba(0,0,0,0.5)] ${
+              isDateSheetOpen ? 'translate-y-0' : 'translate-y-full lg:translate-y-2'
             } mobile-bottom-sheet`}
           >
-            <div className="mx-auto mb-4 md:hidden h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700" />
+            <div className="mx-auto mb-4 lg:hidden h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700" />
             <div className="mb-4 flex items-center justify-between">
               <h2 id="article-date-calendar-title" className="text-base font-[650] text-slate-900 dark:text-slate-50">날짜 선택</h2>
               <button
                 type="button"
                 onClick={() => setIsDateSheetOpen(false)}
-                className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                className="ui-action"
               >
                 닫기
               </button>
@@ -848,7 +856,7 @@ function App({
         </div>
       </section>
 
-      <div className="mobile-app-shell-body !min-h-[calc(100svh-15rem)] md:hidden flex min-h-0 flex-col gap-3">
+      <div className="lg:hidden flex min-h-0 flex-col gap-3">
         <div className={mobileView === 'list' ? 'block' : 'hidden'}>
           <SubMenu
             selectedDate={selectedDate}
@@ -856,6 +864,7 @@ function App({
             selectedArticleKey={selectedArticleKey}
             isLoading={isListLoading || isFetchingMore}
             hasMore={hasMore}
+            loadMoreError={loadMoreError}
             onSelectArticle={handleSelectArticle}
             onLoadMore={handleLoadMore}
           />
@@ -865,9 +874,9 @@ function App({
             <button
               type="button"
               onClick={handleShowArticleList}
-              className="self-start rounded-full border border-[#d2d2d7] bg-white px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-[#0071e3] hover:text-[#0066cc] dark:border-[#424245] dark:bg-[#272729] dark:text-slate-200 dark:hover:border-[#2997ff] dark:hover:text-[#2997ff]"
+              className="ui-action self-start"
             >
-              목록으로
+              ← 목록으로
             </button>
             <MainContent
               selectedDate={selectedDate}
@@ -880,26 +889,26 @@ function App({
         )}
       </div>
 
-      <div className="hidden md:grid md:grid-cols-[300px_minmax(0,1fr)] md:items-start md:gap-4">
+      <div className="hidden lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4">
         <SubMenu
           selectedDate={selectedDate}
           items={articles}
           selectedArticleKey={selectedArticleKey}
           isLoading={isListLoading || isFetchingMore}
           hasMore={hasMore}
+          loadMoreError={loadMoreError}
           onSelectArticle={handleSelectArticle}
           onLoadMore={handleLoadMore}
-          className="md:sticky md:top-[100px] md:max-h-[calc(100dvh-116px)]"
         />
-        <div ref={articleBodyRef} className="min-w-0">
-          <MainContent
-            selectedDate={selectedDate}
-            selectedArticleId={selectedArticleId}
-            pendingArticle={pendingArticle}
-            articleDetail={articleDetail}
-            isLoading={isDetailLoading}
-          />
-        </div>
+        <MainContent
+          selectedDate={selectedDate}
+          selectedArticleId={selectedArticleId}
+          pendingArticle={pendingArticle}
+          articleDetail={articleDetail}
+          isLoading={isDetailLoading}
+          scrollRef={articleBodyRef}
+          className="lg:min-h-0 lg:min-w-0 lg:overflow-y-auto lg:overscroll-contain"
+        />
       </div>
     </div>
   );

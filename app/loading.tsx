@@ -1,25 +1,18 @@
 export default function Loading() {
   return (
-    <main
-      className="min-h-[70vh] px-4 pb-20 pt-8 sm:px-6 lg:px-8"
-      role="status"
-      aria-label="페이지 불러오는 중"
-    >
-      <div className="site-container animate-pulse">
-        <div className="h-4 w-24 rounded-full bg-blue-100 dark:bg-blue-500/15" />
-        <div className="mt-4 h-10 w-72 max-w-[72vw] rounded-2xl bg-slate-200 dark:bg-slate-800" />
-        <div className="mt-4 h-5 w-full max-w-2xl rounded-full bg-slate-200/80 dark:bg-slate-800/80" />
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
-          <div className="h-64 rounded-[28px] border border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/[0.035] lg:col-span-2" />
-          <div className="h-64 rounded-[28px] border border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/[0.035]" />
-        </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <div className="h-44 rounded-[24px] border border-slate-200 bg-white/60 dark:border-white/10 dark:bg-white/[0.025]" />
-          <div className="h-44 rounded-[24px] border border-slate-200 bg-white/60 dark:border-white/10 dark:bg-white/[0.025]" />
-          <div className="h-44 rounded-[24px] border border-slate-200 bg-white/60 dark:border-white/10 dark:bg-white/[0.025]" />
-        </div>
+    <main className="news-page" role="status" aria-label="뉴스를 불러오는 중">
+      <div className="mb-5 h-9 w-48 max-w-full animate-pulse rounded-md bg-slate-200 dark:bg-white/10" />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        {[0, 1].map(index => (
+          <div key={index} className="news-panel space-y-4 p-5 animate-pulse">
+            <div className="h-6 w-2/3 rounded-md bg-slate-200 dark:bg-white/10" />
+            <div className="h-4 w-full rounded-md bg-slate-100 dark:bg-white/10" />
+            <div className="h-4 w-4/5 rounded-md bg-slate-100 dark:bg-white/10" />
+            <div className="h-4 w-3/5 rounded-md bg-slate-100 dark:bg-white/10" />
+          </div>
+        ))}
       </div>
-      <span className="sr-only">콘텐츠를 준비하고 있습니다.</span>
+      <p className="mt-4 text-sm text-slate-600 dark:text-slate-400" aria-live="polite">뉴스를 불러오고 있습니다.</p>
     </main>
   );
 }

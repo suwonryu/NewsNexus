@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { cache, Suspense, type ReactNode } from 'react';
 import { BriefingArticleCard } from '../../../src/components/BriefingArticleCard';
 import DailyBriefingCard from '../../../src/components/DailyBriefingCard';
-import { getKoreaIsoDate } from '../../../src/lib/koreaDate';
 import {
   DEFAULT_OG_IMAGE,
   DEFAULT_OG_IMAGE_PATH,
@@ -134,131 +133,98 @@ export default async function BriefingPage({ params }: BriefingPageProps) {
   const canonical = `${siteUrl}/briefing/${date}`;
   const structuredData = buildBriefingStructuredData({ briefing, canonical, siteUrl });
 
+  const signals = getSignalItems(briefing);
+  const analysis = briefing.editorialAnalysis;
+  const hasEditorialAnalysis = analysis && (
+    analysis.keyChanges.length > 0 || analysis.changeFromPreviousDay ||
+    analysis.kakaoBankImpact || analysis.sourcePerspective || analysis.watchPoint
+  );
+
+  const contentsLinks = (
+    <>
+      <a href="#briefing-summary">핵심 흐름</a>
+      {hasEditorialAnalysis && <a href="#briefing-analysis">오늘의 관점</a>}
+      <a href="#briefing-impact">카카오뱅크 영향</a>
+      {signals.length > 0 && <a href="#briefing-watch">놓치지 말 것</a>}
+      <a href="#briefing-articles">함께 읽을 기사</a>
+      <a href="#briefing-sources">참고 언론사</a>
+    </>
+  );
+
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-      <div className="min-h-screen px-4 py-5 md:px-6 md:py-6">
-        <div className="site-container">
-          <BriefingHeader
-          desktopEyebrow="Daily Briefing"
-          mobileEyebrow="오늘의 카카오뱅크"
-          desktopTitle={`${formatKoreanDate(date)} | ${getBriefingDisplayHeadline(briefing)}`}
-          mobileTitle={getBriefingDisplayHeadline(briefing)}
-          actions={
-            <>
-              <Link
-                href="/explore"
-                className="inline-flex items-center rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-white dark:border-[#424245] dark:bg-[#272729] dark:text-slate-200 dark:hover:border-slate-600"
-              >
-                이슈 둘러보기
-              </Link>
-              <span className="inline-flex items-center rounded-full border border-[#0071e3] bg-blue-50 px-4 py-2 text-sm font-medium text-[#0066cc] dark:border-[#2997ff]/60 dark:bg-blue-500/10 dark:text-[#2997ff]">
-                {date}
-              </span>
-            </>
-          }
-        />
-
-          <Suspense fallback={<BriefingSupplementLoading label="날짜 이동" />}>
-            <BriefingDateNavigation date={date} />
-          </Suspense>
-
-          <DailyBriefingCard briefing={briefing} />
-
-          <EditorialAnalysisSection briefing={briefing} />
-          <Suspense fallback={<BriefingSupplementLoading label="관련 이슈" />}>
-            <BriefingIssues date={date} />
-          </Suspense>
-          <Suspense fallback={<BriefingSupplementLoading label="관련 주제" />}>
-            <RelatedTopics date={briefing.date} />
-          </Suspense>
-
-          <div className="mt-4 grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-          <section className="rounded-[28px] border border-[#d2d2d7] bg-white/95 p-5 shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_18px_44px_rgba(0,0,0,0.36)]">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Further Reading</p>
-                <h2 className="mt-2 text-2xl font-[740] tracking-[-0.04em] text-slate-950 dark:text-slate-50">
-                  함께 읽을 기사
-                </h2>
-              </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {briefing.featuredArticles.length}건
-              </span>
-            </div>
-
-            <div className="mt-5 grid gap-3 md:grid-cols-2">
-              {briefing.featuredArticles.map((article, index) => (
-                <BriefingArticleCard
-                  key={`${article.id ?? 'null'}:${article.link}`}
-                  article={article}
-                  index={index}
-                />
-              ))}
-            </div>
-          </section>
-
-          <div className="grid gap-4">
-            <section className="rounded-[28px] border border-[#d2d2d7] bg-white/95 p-5 shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_18px_44px_rgba(0,0,0,0.36)]">
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Watch</p>
-              <h2 className="mt-2 text-2xl font-[740] tracking-[-0.04em] text-slate-950 dark:text-slate-50">
-                놓치지 말 것
-              </h2>
-              <div className="mt-4 space-y-3">
-                {getSignalItems(briefing).map((signal, index) => (
-                  <div
-                    key={signal.keyword}
-                    className="rounded-[18px] border border-blue-100 bg-blue-50/70 px-4 py-4 dark:border-blue-500/20 dark:bg-blue-500/10"
-                  >
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
-                      Point {index + 1}
-                    </p>
-                    <p className="mt-2 text-base font-[650] text-slate-900 dark:text-slate-50">#{signal.keyword}</p>
-                    {signal.description && (
-                      <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">
-                        {signal.description}
-                      </p>
-                    )}
-                  </div>
-                ))}
-                {getSignalItems(briefing).length === 0 && (
-                  <div className="rounded-3xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm leading-6 text-slate-600 dark:border-slate-700 dark:bg-slate-900/75 dark:text-slate-300">
-                    오늘은 따로 짚어볼 키워드가 없어요.
-                  </div>
-                )}
-              </div>
-            </section>
-
-            <section className="rounded-[28px] border border-[#d2d2d7] bg-white/95 p-5 shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_18px_44px_rgba(0,0,0,0.36)]">
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Sources</p>
-              <h2 className="mt-2 text-2xl font-[740] tracking-[-0.04em] text-slate-950 dark:text-slate-50">
-                참고한 언론사
-              </h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {briefing.sourceNames.map((sourceName) => (
-                  <span
-                    key={sourceName}
-                    className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900/75 dark:text-slate-200"
-                  >
-                    {sourceName}
-                  </span>
-                ))}
-              </div>
-            </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+      <main className="news-page news-page--read">
+        <BriefingHeader date={date} title={getBriefingDisplayHeadline(briefing)}
+          actions={<Link href={`/explore?date=${date}`} className="ui-action">이 날짜의 이슈 보기</Link>} />
+        <Suspense fallback={<BriefingSupplementLoading label="날짜 이동" />}>
+          <BriefingDateNavigation date={date} />
+        </Suspense>
+        <div className="grid items-start gap-4 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-7">
+          <div className="lg:sticky lg:top-[calc(var(--site-header-height)+1rem)]">
+            <details className="news-panel p-3 lg:hidden">
+              <summary className="cursor-pointer py-1 font-semibold">브리핑 목차</summary>
+              <nav aria-label="브리핑 목차" className="section-nav mt-2">
+                {contentsLinks}
+              </nav>
+            </details>
+            <nav aria-label="브리핑 목차" className="section-nav section-nav--rail news-panel hidden p-2 lg:flex">
+              {contentsLinks}
+            </nav>
           </div>
+          <div className="min-w-0 space-y-5">
+            <DailyBriefingCard briefing={briefing} />
+            <EditorialAnalysisSection briefing={briefing} />
+            <Suspense fallback={<BriefingSupplementLoading label="관련 이슈" />}>
+              <BriefingIssues date={date} />
+            </Suspense>
+            {signals.length > 0 && (
+              <section id="briefing-watch" className="border-y border-slate-200 py-5 dark:border-white/15">
+                <h2 className="section-title">놓치지 말 것</h2>
+                <dl className="mt-3 divide-y divide-slate-200 dark:divide-white/10">
+                  {signals.map(signal => (
+                    <div key={signal.keyword} className="py-3">
+                      <dt className="font-semibold text-[#0066cc] dark:text-[#2997ff]">{signal.keyword}</dt>
+                      {signal.description && <dd className="mt-1 max-w-[75ch] whitespace-pre-line text-sm leading-7 text-slate-700 dark:text-slate-200">{signal.description}</dd>}
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+            <section id="briefing-articles">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="section-title">함께 읽을 기사</h2>
+                <span className="text-sm text-slate-600 dark:text-slate-400">{briefing.featuredArticles.length}건</span>
+              </div>
+              {briefing.featuredArticles.length ? (
+                <ul className="news-panel divide-y divide-slate-200 overflow-hidden dark:divide-white/10">
+                  {briefing.featuredArticles.map(article => (
+                    <li key={`${article.id ?? 'null'}:${article.link}`}><BriefingArticleCard article={article} /></li>
+                  ))}
+                </ul>
+              ) : <p className="news-panel p-4 text-sm text-slate-600 dark:text-slate-300">공개된 대표 기사가 없습니다.</p>}
+            </section>
+            <section id="briefing-sources" className="border-t border-slate-200 pt-5 dark:border-white/15">
+              <h2 className="section-title">참고한 언론사</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {briefing.sourceNames.map(sourceName => (
+                  <li key={sourceName} className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-sm text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">{sourceName}</li>
+                ))}
+              </ul>
+            </section>
+            <Suspense fallback={<BriefingSupplementLoading label="관련 주제" />}>
+              <RelatedTopics date={briefing.date} />
+            </Suspense>
           </div>
         </div>
-      </div>
+      </main>
     </>
   );
 }
 
 function BriefingSupplementLoading({ label }: { label: string }) {
   return (
-    <div role="status" className="my-4 animate-pulse rounded-2xl bg-slate-100 px-5 py-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+    <div role="status" className="news-panel my-3 px-4 py-3 text-sm text-slate-600 dark:text-slate-400">
       {label} 불러오는 중…
     </div>
   );
@@ -266,42 +232,31 @@ function BriefingSupplementLoading({ label }: { label: string }) {
 
 async function BriefingIssues({ date }: { date: string }) {
   const issues = await getIssues(date, 'DIRECT');
-  return <BriefingIssueSection clusters={issues.items} />;
+  return <BriefingIssueSection date={date} clusters={issues.items} />;
 }
 
-function BriefingIssueSection({ clusters }: { clusters: HomeIssueCluster[] }) {
-  if (clusters.length === 0) {
-    return null;
-  }
+function BriefingIssueSection({ date, clusters }: { date: string; clusters: HomeIssueCluster[] }) {
   return (
-    <section className="mt-4 border-y border-slate-200 py-6 dark:border-slate-700">
-      <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-        KakaoBank Impact
-      </p>
-      <h2 className="mt-2 text-2xl font-[740] text-slate-950 dark:text-slate-50">
-        카카오뱅크에 미치는 영향
-      </h2>
-      <div className="mt-5 grid gap-3 lg:grid-cols-3">
+    <section id="briefing-impact" className="border-y border-slate-200 py-5 dark:border-white/15">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="section-title">카카오뱅크에 미치는 영향</h2>
+        <Link href={`/explore?date=${date}`} className="ui-text-link">이슈 전체 →</Link>
+      </div>
+      {clusters.length === 0 && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">이 날짜에 공개된 상세 영향 분석이 없습니다.</p>}
+      <div className="mt-2 divide-y divide-slate-200 dark:divide-white/15">
         {clusters.slice(0, 3).map((cluster) => (
           <article
             key={cluster.id}
-            className="rounded-[20px] border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.035]"
+            className="py-4"
           >
-            <p className="text-xs font-semibold text-[#0066cc] dark:text-[#2997ff]">
-              기사 {cluster.articleCount}건 · {cluster.sourceCount}개 매체
-            </p>
-            <h3 className="mt-2 text-lg font-[680] leading-7 text-slate-950 dark:text-white">
-              {cluster.title}
-            </h3>
+            <h3 className="text-lg font-[700] leading-7">{cluster.title}</h3>
+            <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">기사 {cluster.articleCount}건 · {cluster.sourceCount}개 매체</p>
             <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
               {cluster.impactReason}
             </p>
-            {cluster.representativeArticleId && (
-              <Link
-                href={`/news/${cluster.representativeArticleId}`}
-                className="mt-4 inline-flex text-sm font-semibold text-[#0066cc] hover:underline dark:text-[#2997ff]"
-              >
-                관련 기사 보기
+            {(cluster.eventId || cluster.representativeArticleId) && (
+              <Link href={cluster.eventId ? `/events/${cluster.eventId}` : `/news/${cluster.representativeArticleId}`} className="ui-text-link">
+                {cluster.eventId ? '사건과 근거 보기' : '관련 기사 보기'} →
               </Link>
             )}
           </article>
@@ -439,26 +394,20 @@ function EditorialAnalysisSection({ briefing }: { briefing: DailyBriefingRespons
   }
 
   return (
-    <section className="mt-4 border-y border-slate-200 py-6 dark:border-slate-700">
-      <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Today&apos;s View</p>
-      <h2 className="mt-2 text-2xl font-[740] text-slate-950 dark:text-slate-50">오늘의 관점</h2>
+    <section id="briefing-analysis" className="border-y border-slate-200 py-5 dark:border-white/15">
+      <h2 className="section-title">오늘의 관점</h2>
 
       {analysis.keyChanges.length > 0 && (
-        <ol className="mt-5 grid gap-3 md:grid-cols-2">
-          {analysis.keyChanges.map((item, index) => (
-            <li key={item} className="border-l-2 border-blue-500 pl-4 text-sm leading-6 text-slate-700 dark:text-slate-200">
-              <span className="mr-2 text-xs font-semibold text-blue-700 dark:text-blue-300">0{index + 1}</span>
-              {item}
-            </li>
-          ))}
-        </ol>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-7 text-slate-700 dark:text-slate-200">
+          {analysis.keyChanges.map(item => <li key={item}>{item}</li>)}
+        </ul>
       )}
 
       {details.length > 0 && (
-        <dl className="mt-6 grid gap-x-8 gap-y-5 md:grid-cols-2">
+        <dl className="mt-5 grid gap-x-5 gap-y-4 sm:grid-cols-2">
           {details.map((detail) => (
             <div key={detail.label}>
-              <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">{detail.label}</dt>
+              <dt className="text-sm font-bold">{detail.label}</dt>
               <dd className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-200">{detail.value}</dd>
             </div>
           ))}
@@ -477,30 +426,30 @@ async function BriefingDateNavigation({ date }: { date: string }) {
   return (
     <nav
       aria-label="브리핑 날짜 이동"
-      className="mb-4 flex items-center justify-between border-y border-slate-200 py-3 dark:border-slate-700"
+      className="mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-slate-200 py-2 dark:border-white/15"
     >
       {previousDate ? (
         <Link
           href={`/briefing/${previousDate}`}
-          className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-700 transition hover:text-[#0066cc] dark:text-slate-200 dark:hover:text-[#2997ff]"
+          className="ui-text-link"
         >
           <span aria-hidden="true">&larr;</span>
           <span>이전 브리핑</span>
         </Link>
       ) : (
-        <span className="min-w-24" aria-hidden="true" />
+        <span />
       )}
-      <span className="text-sm font-medium text-slate-500 dark:text-slate-400">{date}</span>
+      <time className="text-sm text-slate-600 dark:text-slate-400" dateTime={date}>{date}</time>
       {nextDate ? (
         <Link
           href={`/briefing/${nextDate}`}
-          className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-700 transition hover:text-[#0066cc] dark:text-slate-200 dark:hover:text-[#2997ff]"
+          className="ui-text-link"
         >
           <span>다음 브리핑</span>
           <span aria-hidden="true">&rarr;</span>
         </Link>
       ) : (
-        <span className="min-w-24" aria-hidden="true" />
+        <span />
       )}
     </nav>
   );
@@ -538,187 +487,50 @@ function buildTwitterMetadata(
   };
 }
 
-async function PreparingBriefingState({
-  date,
-}: {
-  date: string;
-}) {
+async function PreparingBriefingState({ date }: { date: string }) {
   const home = await getHomeData();
-  const latestReadyDate = home.latestReadyBriefing?.date ?? getPreviousIsoDateFrom(date);
-
+  const latest = home.latestReadyBriefing?.date;
   return (
-    <div className="min-h-screen px-4 py-5 md:px-6 md:py-6">
-      <div className="site-container">
-        <BriefingHeader
-          desktopEyebrow="Daily Briefing"
-          mobileEyebrow="오늘의 카카오뱅크"
-          desktopTitle={`${formatKoreanDate(date)} 데일리 브리핑`}
-          mobileTitle="오늘의 소식을 정리하고 있어요"
-          actions={
-            <>
-              <Link
-                href="/explore"
-                className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-900"
-              >
-                이슈 둘러보기
-              </Link>
-              <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
-                새 소식 정리 중
-              </span>
-            </>
-          }
-        />
-
-        <section className="relative overflow-hidden rounded-[28px] border border-[#d2d2d7] bg-white p-6 shadow-[0_10px_34px_rgba(0,0,0,0.07)] dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_24px_58px_rgba(0,0,0,0.42)] lg:p-8">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/80 dark:bg-white/10" />
-          <div className="relative">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-amber-700/90 dark:text-amber-200/90">
-              Preparing Briefing
-            </p>
-            <h2 className="mt-3 text-4xl font-[780] tracking-[-0.05em] text-slate-950 dark:text-slate-50 lg:text-5xl">
-              오늘의 브리핑을 준비하고 있어요
-            </h2>
-            <p className="mt-5 max-w-3xl text-base leading-8 text-slate-700 dark:text-slate-200">
-              오늘 카카오뱅크를 둘러싼 소식을 차분히 살펴보고 있어요. 기다리는 동안 가장
-              최근 브리핑이나 지난 이슈를 먼저 둘러보세요.
-            </p>
-
-            <div className="mt-6 grid gap-3 md:grid-cols-3">
-              <StatusCard
-                label="오늘 들어온 소식"
-                value={`${home.collection.articleCount}건`}
-                description="카카오뱅크와 금융권에서 오늘 전해진 소식이에요."
-              />
-              <StatusCard
-                label="먼저 읽기"
-                value="최근 브리핑"
-                description="가장 최근 하루의 핵심 흐름을 먼저 살펴보세요."
-              />
-              <StatusCard
-                label="함께 보기"
-                value="주요 이슈"
-                description="뉴스를 이슈별로 모아 흐름을 빠르게 훑어볼 수 있어요."
-              />
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href={`/briefing/${latestReadyDate}`}
-                className="inline-flex items-center rounded-full border border-[#0071e3] bg-[#0071e3] px-5 py-2.5 text-sm font-medium text-white transition hover:border-[#0066cc] hover:bg-[#0066cc] dark:border-[#2997ff] dark:bg-[#2997ff] dark:text-black"
-              >
-                {latestReadyDate} 브리핑 읽기
-              </Link>
-              <Link
-                href="/explore"
-                className="inline-flex items-center rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-slate-600"
-              >
-                주요 이슈 둘러보기
-              </Link>
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function NotFoundBriefingState({
-  date,
-}: {
-  date: string;
-}) {
-  return (
-    <div className="min-h-screen px-4 py-5 md:px-6 md:py-6">
-      <div className="site-container">
-        <BriefingHeader
-          desktopEyebrow="Daily Briefing"
-          mobileEyebrow="오늘의 카카오뱅크"
-          desktopTitle={`${formatKoreanDate(date)} 데일리 브리핑`}
-          mobileTitle="이날의 브리핑은 없어요"
-          actions={
-            <Link
-              href="/explore"
-              className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-900"
-            >
-              다른 이슈 둘러보기
-            </Link>
-          }
-        />
-
-        <section className="rounded-[28px] border border-[#d2d2d7] bg-white/95 p-6 shadow-[0_10px_34px_rgba(0,0,0,0.07)] dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_24px_58px_rgba(0,0,0,0.42)] lg:p-8">
-          <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">No Briefing</p>
-          <h2 className="mt-3 text-4xl font-[780] tracking-[-0.05em] text-slate-950 dark:text-slate-50 lg:text-5xl">
-            이 날짜에는 브리핑이 없어요
-          </h2>
-          <p className="mt-5 max-w-3xl text-base leading-8 text-slate-700 dark:text-slate-300">
-            다른 날짜를 골라 카카오뱅크의 주요 소식과 흐름을 살펴보세요. 최근 브리핑부터
-            둘러보는 것도 좋습니다.
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/explore"
-              className="inline-flex items-center rounded-full border border-[#0071e3] bg-[#0071e3] px-5 py-2.5 text-sm font-medium text-white transition hover:border-[#0066cc] hover:bg-[#0066cc] dark:border-[#2997ff] dark:bg-[#2997ff] dark:text-black"
-            >
-              다른 날짜 둘러보기
-            </Link>
-          </div>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-
-function StatusCard({
-  label,
-  value,
-  description,
-}: {
-  label: string;
-  value: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-[18px] border border-[#d2d2d7] bg-[#f5f5f7] px-4 py-4 dark:border-[#424245] dark:bg-[#272729]">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">{label}</p>
-      <p className="mt-2 text-2xl font-[760] tracking-[-0.04em] text-slate-950 dark:text-slate-50">{value}</p>
-      <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{description}</p>
-    </div>
-  );
-}
-
-function BriefingHeader({
-  desktopEyebrow,
-  mobileEyebrow,
-  desktopTitle,
-  mobileTitle,
-  actions,
-}: {
-  desktopEyebrow: string;
-  mobileEyebrow: string;
-  desktopTitle: string;
-  mobileTitle: string;
-  actions: ReactNode;
-}) {
-  return (
-    <header className="mb-4 rounded-[18px] border border-[#d2d2d7] bg-white/95 px-5 py-4 shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:border-[#424245] dark:bg-[#1d1d1f] dark:shadow-[0_18px_44px_rgba(0,0,0,0.36)] md:rounded-[28px]">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
-        <div className="min-w-0">
-          <p className="text-xs tracking-[0.14em] text-slate-500 dark:text-slate-400 md:uppercase md:tracking-[0.18em]">
-            <span className="md:hidden">{mobileEyebrow}</span>
-            <span className="hidden md:inline">{desktopEyebrow}</span>
-          </p>
-          <h1 className="mt-2 text-lg font-[650] tracking-[-0.03em] text-slate-950 dark:text-slate-50 md:text-2xl md:font-[760] md:tracking-[-0.04em]">
-            <span className="md:hidden">{mobileTitle}</span>
-            <span className="hidden md:inline">{desktopTitle}</span>
-          </h1>
+    <main className="news-page news-page--read">
+      <BriefingHeader date={date} title="브리핑을 준비하고 있습니다" />
+      <section className="news-panel p-5 sm:p-6">
+        <p className="text-base leading-7 text-slate-700 dark:text-slate-200">뉴스를 정리하는 중입니다. 먼저 이 날짜에 수집된 기사와 이슈를 살펴볼 수 있습니다.</p>
+        {home.today === date && <p className="mt-3 font-semibold">수집한 기사 {home.collection.articleCount}건</p>}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href={`/explore?date=${date}`} className="ui-action ui-action-primary">이 날짜의 이슈</Link>
+          <Link href={`/explore?view=articles&date=${date}`} className="ui-action">개별 기사</Link>
+          {latest && latest !== date && <Link href={`/briefing/${latest}`} className="ui-action">{latest} 브리핑 읽기</Link>}
+          <Link href="/archive" className="ui-action">지난 브리핑</Link>
         </div>
+      </section>
+    </main>
+  );
+}
 
-        <div className="flex flex-wrap items-center gap-2 md:justify-end">
-          {actions}
+function NotFoundBriefingState({ date }: { date: string }) {
+  return (
+    <main className="news-page news-page--read">
+      <BriefingHeader date={date} title="이 날짜의 브리핑이 없습니다" />
+      <section className="news-panel p-5 sm:p-6">
+        <p className="text-base leading-7 text-slate-700 dark:text-slate-200">해당 날짜의 공개된 브리핑을 찾지 못했습니다. 이 날짜의 기사 또는 다른 브리핑을 확인해 주세요.</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/archive" className="ui-action ui-action-primary">다른 브리핑 찾기</Link>
+          <Link href={`/explore?view=articles&date=${date}`} className="ui-action">이 날짜의 기사</Link>
         </div>
-      </div>
+      </section>
+    </main>
+  );
+}
+
+function BriefingHeader({ date, title, actions }: { date: string; title: string; actions?: ReactNode }) {
+  return (
+    <header className="mb-4">
+      <nav aria-label="현재 위치" className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+        <Link href="/archive" className="ui-text-link">← 지난 브리핑</Link>
+        <time dateTime={date}>{formatKoreanDate(date)}</time>
+      </nav>
+      <h1 className="page-title max-w-4xl text-balance">{title}</h1>
+      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }
@@ -743,32 +555,6 @@ function isValidIsoDate(value: string): value is IsoDate {
     date.getUTCMonth() + 1 === month &&
     date.getUTCDate() === day
   );
-}
-
-function isCurrentIsoDate(date: string): boolean {
-  return date === getKoreaIsoDate();
-}
-
-function getPreviousIsoDateFrom(date: string): string {
-  const target = new Date(`${date}T00:00:00Z`);
-  target.setUTCDate(target.getUTCDate() - 1);
-
-  const year = target.getUTCFullYear();
-  const month = String(target.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(target.getUTCDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
-
-function getNextIsoDateFrom(date: string): string {
-  const target = new Date(`${date}T00:00:00Z`);
-  target.setUTCDate(target.getUTCDate() + 1);
-
-  const year = target.getUTCFullYear();
-  const month = String(target.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(target.getUTCDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
 }
 
 function formatKoreanDate(date: string): string {

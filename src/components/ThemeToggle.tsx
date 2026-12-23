@@ -20,7 +20,7 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="테마 설정"
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d2d2d7] bg-white p-1 shadow-[0_6px_16px_rgba(0,0,0,0.06)] transition dark:border-[#424245] dark:bg-[#272729]"
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#d2d2d7] bg-white p-0.5 dark:border-[#424245] dark:bg-[#272729]"
     >
       {THEME_OPTIONS.map(({ value, label, Icon }) => {
         const isActive = themePreference === value;
@@ -33,9 +33,9 @@ export function ThemeToggle() {
             aria-label={label}
             aria-pressed={isActive}
             title={label}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#272729] ${
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#272729] ${
               isActive
-                ? 'bg-[#0071e3] text-white shadow-[0_8px_18px_rgba(0,113,227,0.22)]'
+                ? 'bg-[#0066cc] text-white dark:bg-[#2997ff] dark:text-black'
                 : 'text-slate-500 hover:bg-[#f5f5f7] hover:text-[#0066cc] dark:text-slate-300 dark:hover:bg-[#2a2a2c] dark:hover:text-[#2997ff]'
             }`}
           >

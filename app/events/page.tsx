@@ -16,11 +16,12 @@ export default async function Events({ searchParams }: {
   if (current > 1 && cards?.length === 0) notFound();
 
   return (
-    <main className="mx-auto max-w-4xl px-4 pb-20 pt-7 sm:px-6 sm:pt-10">
+    <main className="news-page news-page--read">
       <EventFeed cards={cards?.slice(0, size) ?? null} />
-      <nav aria-label="사건 목록 페이지" className="flex justify-between border-t border-slate-200 py-4 font-semibold text-[#0066cc] dark:border-white/15 dark:text-blue-300">
-        {current > 1 && <a className="py-3" href={href(current - 1)}>← 더 최근 사건</a>}
-        {cards && cards.length > size && current < 10001 && <a className="ml-auto py-3" href={href(current + 1)}>이전 사건 →</a>}
+      <nav aria-label="사건 목록 페이지" className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 py-4 dark:border-white/15">
+        {current > 1 ? <a className="ui-action" href={href(current - 1)}>← 더 최근 사건</a> : <span />}
+        <span className="text-sm text-slate-600 dark:text-slate-400">{current}페이지</span>
+        {cards && cards.length > size && current < 10001 && <a className="ui-action ml-auto" href={href(current + 1)}>이전 사건 →</a>}
       </nav>
     </main>
   );

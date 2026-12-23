@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import Link from 'next/link';
 import { collectionGraph, eligibleEdition, newsMetadata } from '../../../src/lib/newsSeo';
 import { notFound } from 'next/navigation';
 import { getEditions, periodLabels } from '../../../src/services/editions';
@@ -28,17 +29,30 @@ export default async function Archive({params, searchParams}: Props) {
   if (result.state === 'unavailable') return <EditionError />;
   if (result.state !== 'ready') notFound();
   const list = result.editions;
-  return <main className="mx-auto max-w-3xl px-5 pb-20 pt-6 sm:pt-10">
+  return <main className="news-page news-page--read">
     {list.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:collectionGraph(
       '/briefings/'+period+(before?'?before='+before:''),periodLabels[period]+' 종합 브리핑 모아보기','/briefings/'+period,
       list.slice(0,10).map(e => ({path:'/briefings/'+period+'/'+e.startDate,title:e.items[0].title})))}} />}
-    <EditionNav period={period} />
-    <h1 className="mb-6 mt-4 text-3xl font-bold tracking-tight">{periodLabels[period]} 종합 브리핑 모아보기</h1>
-    {!list.length && <p className="py-6">이 기간에 공개된 브리핑이 없습니다.</p>}
-    <div className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-white/15 dark:border-white/15">
-      {list.slice(0,10).map(e => <EditionTeaser key={e.startDate} edition={e} />)}
-    </div>
-    {list.length > 10 && <a className="inline-flex min-h-11 items-center font-semibold text-[#0066cc] dark:text-blue-300"
-      href={'/briefings/' + period + '?before=' + list[9].startDate}>이전 브리핑 보기 →</a>}
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="page-title">{periodLabels[period]} 종합 브리핑</h1>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">주요 사건과 후속 보도를 날짜별로 살펴보세요.</p>
+      </div>
+      <EditionNav period={period} />
+    </header>
+    {before && <Link href={'/briefings/' + period} className="ui-text-link">← 최신 브리핑으로</Link>}
+    {list.length ? (
+      <div className="news-panel divide-y divide-slate-200 px-4 dark:divide-white/15 sm:px-5">
+        {list.slice(0,10).map(e => <EditionTeaser key={e.startDate} edition={e} />)}
+      </div>
+    ) : (
+      <div className="news-panel p-5">
+        <h2 className="section-title">공개된 {periodLabels[period]} 브리핑이 없습니다</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">최신 사건과 기사에서 현재 흐름을 확인할 수 있습니다.</p>
+        <div className="mt-3 flex flex-wrap gap-2"><Link href="/events" className="ui-action ui-action-primary">최신 사건</Link><Link href="/explore" className="ui-action">이슈 탐색</Link></div>
+      </div>
+    )}
+    {list.length > 10 && <Link className="ui-action mt-4"
+      href={'/briefings/' + period + '?before=' + list[9].startDate}>더 이전 브리핑 →</Link>}
   </main>;
 }

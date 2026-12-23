@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: '서비스와 분석 방법 | 오늘의 카카오뱅크',
@@ -9,18 +10,17 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <main className="min-h-[70vh] px-4 py-12 sm:px-6 lg:px-8">
-      <article className="site-container max-w-4xl rounded-[28px] border border-slate-200 bg-white/90 p-7 shadow-[0_18px_60px_rgba(15,23,42,0.07)] dark:border-white/10 dark:bg-white/[0.04] sm:p-10">
-        <p className="text-sm font-semibold text-[#0071e3] dark:text-[#2997ff]">서비스 안내</p>
-        <h1 className="mt-2 text-3xl font-[750] tracking-[-0.04em] text-slate-950 dark:text-white sm:text-4xl">
+    <main className="news-page news-page--read">
+      <article className="max-w-4xl mx-auto">
+        <h1 className="page-title">
           뉴스 분석 방법과 한계
         </h1>
-        <p className="mt-5 text-base leading-8 text-slate-600 dark:text-slate-300">
+        <p className="mt-3 max-w-[75ch] text-base leading-7 text-slate-700 dark:text-slate-200">
           오늘의 카카오뱅크는 여러 언론사의 공개 보도를 카카오뱅크와의 관련성, 동일 사건 여부,
           예상 영향 관점으로 정리합니다. 카카오뱅크가 운영하거나 보증하는 공식 서비스는 아닙니다.
         </p>
 
-        <div className="mt-10 grid gap-8 md:grid-cols-2">
+        <div className="mt-6 grid gap-3 md:grid-cols-2">
           <MethodSection title="1. 관련성 분류">
             제목과 요약에서 카카오뱅크가 사건의 직접 주체인지 확인합니다. 단순 언급, 퀴즈·경품,
             여러 사건을 섞은 종합 기사는 핵심 이슈에서 제외합니다.
@@ -39,7 +39,7 @@ export default function AboutPage() {
           </MethodSection>
         </div>
 
-        <section className="mt-10 rounded-2xl bg-slate-100 p-5 dark:bg-white/[0.06]" aria-labelledby="limits-heading">
+        <section className="news-panel mt-6 p-4 sm:p-5" aria-labelledby="limits-heading">
           <h2 id="limits-heading" className="font-semibold text-slate-950 dark:text-white">알아두실 점</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600 dark:text-slate-300">
             <li>요약과 영향 평가는 AI와 규칙 기반 분석으로 생성되며 사실 오류가 생길 수 있습니다.</li>
@@ -47,6 +47,10 @@ export default function AboutPage() {
             <li>기사의 권리와 책임은 각 언론사에 있으며, 세부 내용은 연결된 원문을 기준으로 합니다.</li>
           </ul>
         </section>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/explore" className="ui-action ui-action-primary">이슈 탐색</Link>
+          <Link href="/archive" className="ui-action">지난 브리핑</Link>
+        </div>
       </article>
     </main>
   );
@@ -54,7 +58,7 @@ export default function AboutPage() {
 
 function MethodSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
+    <section className="news-panel p-4 sm:p-5">
       <h2 className="text-lg font-[700] text-slate-950 dark:text-white">{title}</h2>
       <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">{children}</p>
     </section>

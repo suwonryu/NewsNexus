@@ -59,6 +59,7 @@ function mount(fetchArticlesByDate) {
     react,
     'next/link': { default: () => null },
     './components/ArticleCalendar': { default: () => null },
+    './lib/koreaDate': { getKoreaIsoDate: () => '2026-11-28' },
     './components/SubMenu': { default: SubMenu },
     './components/MainContent': { default: () => null },
     './services/articleApi': { fetchArticlesByDate },
@@ -147,6 +148,50 @@ test('a deep article still restores list pages through its offset after the deta
   assert.equal(result.items.length, 25);
   assert.deepEqual(calls, [null, 'page-2']);
   assert.equal(result.hasMore, false);
+});
+
+test('loading more articles can be retried after a failure without discarding the cursor', async () => {
+  let attempts = 0;
+  const render = mount(async (_date, cursor) => {
+    if (!cursor) return { ...page(2), nextCursor: 'next-page', hasNext: true };
+    if (++attempts === 1) throw new Error('offline');
+    return { ...page(4), items: items(4).slice(2) };
+  });
+  render();
+  await settle();
+  await render().onLoadMore();
+  const failed = render();
+  assert.equal(failed.loadMoreError, true);
+  assert.equal(failed.hasMore, true);
+  assert.equal(failed.items.length, 2);
+  await failed.onLoadMore();
+  const retried = render();
+  assert.equal(retried.loadMoreError, false);
+  assert.equal(retried.items.length, 4);
+  assert.equal(attempts, 2);
+});
+
+test('load-more responses cannot mix articles from different dates', async () => {
+  const oldPage = deferred();
+  let moreCalls = 0;
+  const render = mount(async (date, cursor) => {
+    if (cursor) { moreCalls++; return oldPage.promise; }
+    return date === '2026-11-28'
+      ? { ...page(2), nextCursor: 'next-page', hasNext: true }
+      : page(3);
+  });
+  render();
+  await settle();
+  const initial = render();
+  const loading = initial.onLoadMore();
+  await initial.onLoadMore();
+  assert.equal(moreCalls, 1);
+  render({ initialSelectedDate: '2026-11-27', initialArticles: items(3) });
+  render();
+  await settle();
+  oldPage.resolve({ ...page(100), items: items(100).slice(2) });
+  await loading;
+  assert.equal(render().items.length, 3);
 });
 
 test('server bypasses the article cache for today and keeps historical caching', async () => {
