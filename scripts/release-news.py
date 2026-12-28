@@ -19,7 +19,7 @@ app/sitemap/[id]/route.ts app/briefings/[period]/page.tsx app/briefings/[period]
 app/layout.tsx app/events/page.tsx app/briefing/[date]/page.tsx
 src/lib/newsRoutes.ts src/lib/newsSnapshot.ts src/services/newsPages.ts
 tests/news-p5.test.cjs scripts/audit-news-production.py scripts/check-news-p5.py
-app/events/[id]/page.tsx middleware.ts next.config.mjs news-release.json
+app/events/[id]/page.tsx middleware.ts next.config.mjs vercel.json news-release.json
 src/components/SiteHeader.tsx src/components/home/NewsHome.tsx src/components/EditionViews.tsx
 src/components/events/EventSources.tsx src/components/events/EventTimeline.tsx
 src/lib/siteUrl.ts src/lib/newsRelease.ts src/lib/newsSeo.ts src/services/home.ts src/services/editions.ts
