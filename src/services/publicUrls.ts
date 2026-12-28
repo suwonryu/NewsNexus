@@ -9,6 +9,13 @@ const base = (process.env.NEWS_EVENTS_API_ROOT?.trim() ||
   (process.env.KABANG_API_ROOT?.trim() || 'https://fury.kabang.app/v2/kabang')
     .replace(/\/kabang\/?$/, '/news')).replace(/\/$/, '');
 
+function validLastmod(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const iso = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d{1,9})?Z$/.exec(value);
+  const ms = Date.parse(value);
+  return !!iso && Number.isFinite(ms) && new Date(ms).toISOString().slice(0,19) === iso[1];
+}
+
 async function load(shard?: string) {
   const res = await fetch(base+'/public-urls'+(shard?'?shard='+shard:''), {
     cache:'no-store', signal:AbortSignal.timeout(6000), redirect:'error',
@@ -32,6 +39,15 @@ export async function publicShards() {
   const ids = await load();
   if (!ids || ids.some(id => typeof id !== 'string' || !shardId.test(id)) ||
       new Set(ids).size !== ids.length) throw new Error('Invalid shard inventory');
+  // Inventory must start at zero and have no holes, even if the API returns it out of order.
+  const inventory = new Set(ids);
+  for (const id of ids) {
+    const [,kind,month,part] = shardId.exec(id)!;
+    if ((kind !== 'events' && part !== '0') ||
+        (part !== '0' && !inventory.has(kind+'-'+month+'-'+(Number(part)-1)))) {
+      throw new Error('Non-contiguous public sitemap');
+    }
+  }
   const enabled = process.env.NEWS_EDITIONS_ENABLED === 'true';
   const selected = ids.filter(id => enabled || id.startsWith('events-'));
   if (enabled) {
@@ -53,8 +69,7 @@ export async function publicEntries(id:string): Promise<SitemapEntry[]> {
   if (!rows.length || rows.length > 500 || new Set(rows.map(r=>r.path)).size !== rows.length)
     throw new Error('Invalid public URL shard');
   return rows.map(({path,lastmod})=>{
-    if (typeof path !== 'string' || typeof lastmod !== 'string' || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(lastmod) ||
-        !Number.isFinite(Date.parse(lastmod))) throw new Error('Invalid sitemap entry');
+    if (typeof path !== 'string' || !validLastmod(lastmod)) throw new Error('Invalid sitemap entry');
     if (match[1] === 'events') {
       if (!eventPath.test(path) || new Date(Date.parse(lastmod)+9*3600000).toISOString().slice(0,7) !== match[2])
         throw new Error('Unexpected event path');

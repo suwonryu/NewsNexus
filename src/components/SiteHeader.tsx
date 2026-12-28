@@ -10,6 +10,7 @@ export type SiteSection = 'today' | 'events' | 'daily' | 'weekly' | 'briefings' 
 
 interface SiteHeaderProps {
   active?: SiteSection;
+  sections?: { events: boolean; editions: boolean };
   className?: string;
 }
 
@@ -46,7 +47,12 @@ function getActiveSection(pathname: string): SiteSection | undefined {
   return undefined;
 }
 
-export function SiteHeader({ active, className }: SiteHeaderProps) {
+export function SiteHeader({ active, className, sections }: SiteHeaderProps) {
+  const items = NAV_ITEMS.filter(({ key }) => {
+    if (key === 'events') return sections?.events ?? true;
+    if (key === 'daily' || key === 'weekly') return sections?.editions ?? true;
+    return true;
+  });
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement>(null);
   const [pendingKey, setPendingKey] = useState<SiteSection | null>(null);
@@ -120,9 +126,10 @@ export function SiteHeader({ active, className }: SiteHeaderProps) {
 
         <nav
           aria-label="주요 메뉴"
-          className="order-3 grid w-full grid-cols-6 lg:order-none lg:ml-auto lg:flex lg:w-auto lg:gap-1"
+          className="order-3 grid w-full lg:order-none lg:ml-auto lg:flex lg:w-auto lg:gap-1"
+          style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
         >
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const isActive = resolvedActive === item.key;
             const isPending = pendingKey === item.key;
             return (

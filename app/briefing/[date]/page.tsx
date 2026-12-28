@@ -15,6 +15,7 @@ import { getDailyBriefing } from '../../../src/services/articleServerApi';
 import { getAllReadyBriefings } from '../../../src/services/briefingArchive';
 import { normalizeEditorialText } from '../../../src/services/contentPresentation';
 import { getPublishedTopics } from '../../../src/services/topics';
+import { showNewsLinks } from '../../../src/services/newsDiscovery';
 import { getHomeData, getIssues, type HomeIssueCluster } from '../../../src/services/home';
 import type { IsoDate } from '../../../src/types/article';
 
@@ -231,7 +232,7 @@ function BriefingSupplementLoading({ label }: { label: string }) {
 }
 
 async function BriefingIssues({ date }: { date: string }) {
-  const issues = await getIssues(date, 'DIRECT');
+  const issues = await getIssues(date, 'DIRECT', await showNewsLinks());
   return <BriefingIssueSection date={date} clusters={issues.items} />;
 }
 
@@ -488,7 +489,7 @@ function buildTwitterMetadata(
 }
 
 async function PreparingBriefingState({ date }: { date: string }) {
-  const home = await getHomeData();
+  const home = await getHomeData(false);
   const latest = home.latestReadyBriefing?.date;
   return (
     <main className="news-page news-page--read">

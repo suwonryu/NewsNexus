@@ -1,3 +1,4 @@
+import { newsSections } from '../src/lib/newsRoutes';
 import { getEventFeed } from '../src/services/events';
 import { showNewsLinks } from '../src/services/newsDiscovery';
 import type { Metadata } from 'next';
@@ -28,12 +29,12 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const discover = await showNewsLinks();
+  const sections = newsSections(await showNewsLinks());
   const [home, topics, editions, events] = await Promise.all([
-    getHomeData(discover),
+    getHomeData(sections.events),
     getPublishedTopics(),
-    discover ? latestEditions() : [],
-    discover ? getEventFeed(1, 4) : undefined,
+    sections.editions ? latestEditions() : [],
+    sections.events ? getEventFeed(1, 4) : undefined,
   ]);
   const siteUrl = getSiteUrl();
   const structuredData = {

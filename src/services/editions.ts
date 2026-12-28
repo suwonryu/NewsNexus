@@ -28,6 +28,7 @@ function validEdition(e: Edition, period: Period) {
   if (e.period !== period || !validDate(e.startDate) || !validDate(e.endDate) ||
       (period === 'weekly' && new Date(e.startDate).getUTCDay() !== 1) ||
       Date.parse(e.endDate) - Date.parse(e.startDate) !== (period === 'weekly' ? 6 : 0) * 86400000 ||
+      (e.complete !== undefined && typeof e.complete !== 'boolean') ||
       !Number.isSafeInteger(e.revision) || e.revision < 1 || !Number.isFinite(Date.parse(e.publishedAt)) ||
       !Array.isArray(e.items) || !e.items.length || e.items.length > (period === 'daily' ? 12 : 24) ||
       new Set(e.items.map(i => i.id)).size !== e.items.length) return false;
@@ -56,9 +57,7 @@ export async function getEditions(period: string, options: {date?: string; befor
     if (res.ok) {
       const body = await res.json();
       const editions: Edition[] = date ? [body] : body;
-      if (Array.isArray(editions) && editions.length <= limit && editions.every((e, index) =>
-        validEdition(e, period) && (!date || e.startDate === date) && (!before || e.startDate < before) &&
-        (!index || e.startDate < editions[index - 1].startDate))) return {state: 'ready', editions};
+      if (validEditions(editions, period, date, before, limit)) return {state: 'ready', editions};
     }
   } catch {
     // Keep the bank home available even if the optional edition service fails.
@@ -69,4 +68,15 @@ export async function getEditions(period: string, options: {date?: string; befor
 export async function latestEditions() {
   const results = await Promise.all(periods.map(p => getEditions(p, {latest: true})));
   return results.flatMap(r => r.state === 'ready' ? r.editions : []);
+}
+
+
+export function validEditions(
+  editions: unknown, period: string, date?: string, before?: string, limit = 11,
+): editions is Edition[] {
+  if (!enabled || (period !== 'daily' && period !== 'weekly')) return false;
+  return Array.isArray(editions) && (!date || editions.length === 1) && editions.length <= limit &&
+    editions.every((e, index) => e && validEdition(e, period) &&
+      (!date || e.startDate === date) && (!before || e.startDate < before) &&
+      (!index || e.startDate < editions[index - 1].startDate));
 }

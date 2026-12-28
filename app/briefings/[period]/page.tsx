@@ -1,12 +1,12 @@
-import { cache } from 'react';
 import Link from 'next/link';
 import { collectionGraph, eligibleEdition, newsMetadata } from '../../../src/lib/newsSeo';
 import { notFound } from 'next/navigation';
-import { getEditions, periodLabels } from '../../../src/services/editions';
+import { readEditions } from '../../../src/services/newsPages';
+import { periodLabels } from '../../../src/services/editions';
 import { EditionNav, EditionTeaser, EditionError } from '../../../src/components/EditionViews';
 
 export const dynamic = 'force-dynamic';
-const read = cache((period:string,before?:string) => getEditions(period,{before}));
+const read = (period: string, before?: string) => readEditions(period, undefined, before);
 type Props = {params: Promise<{period: string}>; searchParams: Promise<{before?: string}>};
 
 export async function generateMetadata({params,searchParams}: Props) {
@@ -29,6 +29,7 @@ export default async function Archive({params, searchParams}: Props) {
   if (result.state === 'unavailable') return <EditionError />;
   if (result.state !== 'ready') notFound();
   const list = result.editions;
+  if (before && !list.length) notFound();
   return <main className="news-page news-page--read">
     {list.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:collectionGraph(
       '/briefings/'+period+(before?'?before='+before:''),periodLabels[period]+' 종합 브리핑 모아보기','/briefings/'+period,

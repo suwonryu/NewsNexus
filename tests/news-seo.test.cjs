@@ -43,6 +43,10 @@ test('only complete high confidence pages qualify and structured data cannot end
   const graph=eventGraph(e);
   assert.doesNotMatch(graph,/<|uncited/);
   assert.equal(JSON.parse(graph)['@graph'][0].mainEntity.headline,title);
+  assert.equal(JSON.parse(graph)['@graph'][0].mainEntity.datePublished,undefined);
+  const history=[{version:1,reason:'INITIAL',publishedAt:e.updatedAt-1000}];
+  assert.equal(JSON.parse(eventGraph({...e,history}))['@graph'][0].mainEntity.datePublished,
+    new Date(history[0].publishedAt).toISOString());
   const meta=newsMetadata('/events/'+id,title,'요약',true);
   assert.equal(meta.openGraph.url,meta.alternates.canonical);
   assert.equal(meta.robots.index,true);
@@ -54,6 +58,16 @@ test('shards exclude invalid URLs, duplicates, wrong KST months and failed respo
   for(const rows of [[],[row,row],[{...row,path:'/news/12'}],[{...row,lastmod:'2026-12-31T14:00:00Z'}]])
     await assert.rejects(request(rows));
   await assert.rejects(load(feed).publicShards());
+  for (const ids of [['events-2026-12-1'], ['events-2026-12-0','events-2026-12-2'],
+    ['weekly-2026-12-1'], ['events-2026-12-0','events-2026-12-0']]) {
+    await assert.rejects(load(feed,active,async()=>Response.json(ids)).publicShards());
+  }
+  const unordered=['events-2026-12-1','events-2026-12-0'];
+  assert.deepEqual(await load(feed,active,async()=>Response.json(unordered)).publicShards(),
+    unordered.map(id=>'general-'+id));
+  for (const lastmod of ['2026-12-31T24:00:00Z','2026-12-31T15:00Z','2026-12-31T15:00:00.Z']) {
+    await assert.rejects(request([{...row,lastmod}]));
+  }
   assert.deepEqual(await load(feed,{}).publicShards(),[]);
   const missing=load(feed,active,async()=>new Response(null,{status:404}));
   assert.deepEqual(await missing.publicEntries('general-events-2027-01-4'),[]);

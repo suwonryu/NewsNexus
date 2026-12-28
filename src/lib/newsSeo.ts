@@ -39,14 +39,17 @@ export function newsGraph(path: string, title: string, parent: [string,string], 
 
 export function eventGraph(e: NewsEvent) {
   const cited = new Set(e.claims.flatMap(c => c.sources));
-  return newsGraph('/events/'+e.id,e.title,['이슈 탐색','/explore'],{
-    '@type':'Article',headline:e.title,dateModified:new Date(e.updatedAt).toISOString(),
+  const first = e.history?.find(h => h.version === 1 && h.reason === 'INITIAL' && h.publishedAt <= e.updatedAt);
+  return newsGraph('/events/'+e.id,e.title,['사건 모아보기','/events'],{
+    '@type':'Article',headline:e.title,
+    ...(first ? { datePublished: new Date(first.publishedAt).toISOString() } : {}),
+    dateModified:new Date(e.updatedAt).toISOString(),
     description:e.claims.find(c => c.kind === 'KEY')?.text,
     citation:e.sources.filter(s => cited.has(s.id)).map(s => ({'@type':'CreativeWork',name:s.title,url:s.link})),
   });
 }
 
 export function collectionGraph(path:string,title:string,archive:string,items:{path:string;title:string}[]) {
-  return newsGraph(path,title,['종합 브리핑',archive],{'@type':'ItemList',itemListElement:
+  return newsGraph(path,title,[archive === '/events' ? '사건 모아보기' : '종합 브리핑',archive],{'@type':'ItemList',itemListElement:
     items.map((item,i) => ({'@type':'ListItem',position:i+1,url:getSiteUrl()+item.path,name:item.title}))},true);
 }

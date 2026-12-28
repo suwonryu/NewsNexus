@@ -7,9 +7,16 @@ const lastmod='2026-12-19T16:00:00Z';
 const edition=(period,startDate,endDate)=>({period,startDate,endDate,revision:2,complete:true,aiSelected:false,items,publishedAt:lastmod,categories:{사회:1,'IT·과학':1},changes:{NEW:1,CORRECTION:1}});
 const all={daily:[edition('daily','2026-12-19','2026-12-19'),edition('daily','2026-12-18','2026-12-18')],weekly:[edition('weekly','2026-12-07','2026-12-13'),edition('weekly','2026-11-30','2026-12-06')]};
 let down=false;
+const calls=new Map();
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost'),path=u.pathname;
  function json(data,n=200){res.writeHead(n,{'content-type':'application/json'});res.end(JSON.stringify(data))}
+ if(path==='/counts'){
+   const result=Object.fromEntries(calls);
+   calls.clear();
+   return json(result);
+ }
+ if(path.startsWith('/v2/news/'))calls.set(req.url,(calls.get(req.url)||0)+1);
  if(path==='/fault'){down=u.searchParams.has('on');return json({down})}
  if(path.startsWith('/v2/kabang/'))return json(path.endsWith('/home')?{today:'2026-12-20',todayStatus:'PREPARING',topClusters:[],recentArticles:[]}:[]);
  if(down)return json({},503);
@@ -28,7 +35,7 @@ http.createServer((req,res)=>{
  if(n===3){res.writeHead(308,{location:'/v2/news/events/'+ids[0]});return res.end()}
  if(n===4)return json({},503);
  if(n<0||n===5)return json({},404);
- const heading=n===6?'매우 긴 시험 제목 '.repeat(14):n===1?items[1].title:title;
+ const heading=n===7?'대용량 근거 기사 '.repeat(300):n===6?'매우 긴 시험 제목 '.repeat(14):n===1?items[1].title:title;
  const claims=['HEADLINE','KEY','KEY','CORRECTION'].map((kind,i)=>({kind,text:[heading,items[0].summary,'운행 시간은 자정까지입니다.','정정 보도에서 배차 간격을 바로잡았습니다.'][i],sources:sources.map(s=>s.id),status:n===2?'DISPUTED':'CONFIRMED'}));
  json({id,title:heading,claims,sources,confidence:n===2?'LOW':'HIGH',version:2,updatedAt:Date.parse(lastmod),history:[{version:2,reason:'CORRECTION',publishedAt:Date.parse(lastmod)}],related:[]});
 }).listen(42182,'127.0.0.1');

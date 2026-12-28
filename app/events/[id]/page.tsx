@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
-import { cache } from 'react';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getEvent } from '../../../src/services/events';
+import { readEvent as read } from '../../../src/services/newsPages';
 import { eligibleEvent, eventGraph, newsMetadata } from '../../../src/lib/newsSeo';
 import { EventSources, formatTime, References } from '../../../src/components/events/EventSources';
 import { ClaimLabel, EventTimeline } from '../../../src/components/events/EventTimeline';
 
 export const dynamic = 'force-dynamic';
-const read = cache(getEvent);
 type Props = { searchParams: Promise<Record<string,unknown>>; params: Promise<{ id: string }> };
 const reasons = { INITIAL: '첫 요약', UPDATE: '진행 상황 반영', CORRECTION: '정정 반영' };
 

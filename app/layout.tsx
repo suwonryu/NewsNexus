@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { showNewsLinks } from '../src/services/newsDiscovery';
+import { newsSections } from '../src/lib/newsRoutes';
 import { SiteHeader } from '../src/components/SiteHeader';
 import { SiteFooter } from '../src/components/SiteFooter';
 import { ThemeProvider } from '../src/components/ThemeProvider';
@@ -62,11 +64,12 @@ const themeInitializerScript = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: ReactNode;
 }>) {
+  const sections = newsSections(await showNewsLinks());
   return (
     <html lang="ko" suppressHydrationWarning>
       <body>
@@ -78,7 +81,7 @@ export default function RootLayout({
           </a>
           <div className="site-header-shell">
             <div className="site-container">
-              <SiteHeader />
+              <SiteHeader sections={sections} />
             </div>
           </div>
           <div id="main-content" tabIndex={-1}>

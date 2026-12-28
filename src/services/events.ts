@@ -37,7 +37,8 @@ export async function withEventLinks(items: HomeIssueCluster[]): Promise<HomeIss
   }
 }
 
-export function validEvent(event: NewsEvent, id: string): boolean {
+export function validEvent(value: unknown, id: string): value is NewsEvent {
+  const event = value as NewsEvent;
   if (!event || event.id !== id || !text(event.title) || !validTime(event.updatedAt) ||
     !Number.isSafeInteger(event.version) || event.version < 1 ||
     (event.firstReportedAt != null && !validTime(event.firstReportedAt)) ||
@@ -100,15 +101,19 @@ export async function getEventFeed(page = 1, size = 12): Promise<EventCard[] | n
     });
     if (!response.ok) return null;
     const cards: EventCard[] = await response.json();
-    if (!Array.isArray(cards) || cards.length > size + 1 ||
-        !cards.every(c => c && typeof c.id === 'string' && uuid.test(c.id) &&
-          text(c.title) && text(c.summary) && validTime(c.updatedAt) &&
-          ['HIGH', 'MEDIUM', 'LOW'].includes(c.confidence) &&
-          Number.isSafeInteger(c.articleCount) && Number.isSafeInteger(c.sourceCount) &&
-          c.sourceCount > 0 && c.sourceCount <= c.articleCount) ||
-        new Set(cards.map(c => c.id)).size !== cards.length) return null;
+    if (!validCards(cards, size)) return null;
     return cards;
   } catch {
     return null;
   }
+}
+
+export function validCards(cards: unknown, size: number): cards is EventCard[] {
+  return Array.isArray(cards) && cards.length <= size + 1 &&
+    cards.every(c => c && typeof c.id === 'string' && uuid.test(c.id) &&
+      text(c.title) && text(c.summary) && validTime(c.updatedAt) &&
+      ['HIGH', 'MEDIUM', 'LOW'].includes(c.confidence) &&
+      Number.isSafeInteger(c.articleCount) && Number.isSafeInteger(c.sourceCount) &&
+      c.sourceCount > 0 && c.sourceCount <= c.articleCount) &&
+    new Set(cards.map(c => c.id)).size === cards.length;
 }

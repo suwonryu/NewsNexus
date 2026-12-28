@@ -12,7 +12,7 @@ export function EditionNav({ period }: { period?: Period }) {
   return (
     <nav aria-label="종합 브리핑" className="flex flex-wrap gap-1.5">
       {periods.map(p => (
-        <Link key={p} href={'/briefings/' + p} aria-current={p === period ? 'page' : undefined}
+        <Link key={p} prefetch={false} href={'/briefings/' + p} aria-current={p === period ? 'page' : undefined}
           className={`ui-action ${p === period ? 'ui-action-primary' : ''}`}>
           {periodLabels[p]} 브리핑
         </Link>

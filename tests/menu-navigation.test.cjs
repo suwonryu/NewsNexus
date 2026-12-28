@@ -100,6 +100,7 @@ test('ready briefing renders without waiting for supplemental APIs and reads wit
     '../../../src/services/briefingArchive': { getAllReadyBriefings: pending },
     '../../../src/services/contentPresentation': { normalizeEditorialText: (text) => text },
     '../../../src/services/topics': { getPublishedTopics: pending },
+    '../../../src/services/newsDiscovery': { showNewsLinks: async () => true },
     '../../../src/services/home': { getHomeData: pending, getIssues: pending },
   });
   const args = { params: Promise.resolve({ date: briefing.date }) };

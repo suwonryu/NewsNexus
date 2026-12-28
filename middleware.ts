@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSiteUrl } from './src/lib/siteUrl';
-import { getEvent } from './src/services/events';
+import { getEvent, getEventFeed } from './src/services/events';
+import { eventPage, eventPagePath, eventPageSize } from './src/lib/newsRoutes';
+import { forwardSnapshot, snapshotHeader } from './src/lib/newsSnapshot';
 import { getEditions } from './src/services/editions';
 
 function failure(status: 404 | 503) {
@@ -14,27 +16,67 @@ function failure(status: 404 | 503) {
 // Resolve status before the App Router can stream a 200 loading shell.
 export async function middleware(request: NextRequest) {
   const stage = process.env.NEWS_READ_STAGE;
-  if (!stage || process.env.NEWS_EVENTS_ENABLED !== 'true') return NextResponse.next();
-  const {pathname, searchParams} = request.nextUrl;
-  if (pathname === '/' || pathname === '/explore') {
-    if (stage !== '5' && stage !== '25') return NextResponse.next();
-    const value = request.cookies.get('news_rollout')?.value;
-    if (value && /^(0|[1-9]\d?)$/.test(value)) return NextResponse.next();
-    const bucket = String(Math.floor(Math.random() * 100));
+  const { pathname, searchParams } = request.nextUrl;
+  const [, kind, key, date] = pathname.split('/');
+  const news = kind === 'events' || kind === 'briefings';
+  const enabled = process.env.NEWS_EVENTS_ENABLED === 'true';
+  if (news && (!enabled || (kind === 'briefings' && process.env.NEWS_EDITIONS_ENABLED !== 'true'))) {
+    return failure(404);
+  }
+  const headers = new Headers(request.headers);
+  headers.delete(snapshotHeader);
+  const partial = enabled && (stage === '5' || stage === '25');
+  let bucket: string | undefined;
+  if (partial && !/^(0|[1-9]\d?)$/.test(request.cookies.get('news_rollout')?.value ?? '')) {
+    bucket = String(Math.floor(Math.random() * 100));
     request.cookies.set('news_rollout', bucket);
-    const response = NextResponse.next({request:{headers:request.headers}});
-    response.cookies.set('news_rollout', bucket, {httpOnly:true, sameSite:'lax', path:'/', maxAge:2592000,
-      secure:request.nextUrl.protocol === 'https:'});
+    headers.set('cookie', request.headers.get('cookie') ?? '');
+  }
+
+  function next(data?: unknown, path?: string) {
+    const forwarded = path ? forwardSnapshot(headers, path, data) : headers;
+    const response = NextResponse.next({ request: { headers: forwarded } });
+    if (bucket) response.cookies.set('news_rollout', bucket, {
+      httpOnly: true, sameSite: 'lax', path: '/', maxAge: 2592000,
+      secure: request.nextUrl.protocol === 'https:',
+    });
+    if (partial) response.headers.set('Cache-Control', 'private, no-store');
     return response;
   }
-  if (!['5','25','100'].includes(stage) &&
+  if (!news) return partial ? next() : NextResponse.next();
+  if (stage !== undefined && !['5','25','100'].includes(stage) &&
       !(stage === 'internal' && process.env.NEWS_INTERNAL_PREVIEW === 'true')) return failure(404);
-  const [, kind, key, date] = pathname.split('/');
-  const result = kind === 'events' ? await getEvent(key) : await getEditions(key,
-    date ? {date} : {before:searchParams.get('before') ?? undefined});
-  if (result.state === 'moved') return NextResponse.redirect(new URL('/events/' + result.id, getSiteUrl()), 308);
+
+  if (kind === 'events') {
+    if (!key) {
+      const pages = searchParams.getAll('page');
+      const page = eventPage(pages[0]);
+      if (!page || pages.length > 1) return failure(404);
+      if (pages[0] === '1') {
+        const canonical = new URL('/events', getSiteUrl());
+        searchParams.forEach((v,k) => { if (k !== 'page' && k !== '_rsc') canonical.searchParams.append(k,v); });
+        return NextResponse.redirect(canonical, 308);
+      }
+      const cards = await getEventFeed(page, eventPageSize);
+      if (!cards) return failure(503);
+      if (page > 1 && !cards.length) return failure(404);
+      return next(cards, eventPagePath(page));
+    }
+    const result = await getEvent(key);
+    if (result.state === 'moved') return NextResponse.redirect(new URL('/events/' + result.id, getSiteUrl()), 308);
+    if (result.state !== 'ready') return failure(result.state === 'missing' ? 404 : 503);
+    return next(result.event, '/events/' + key);
+  }
+
+  const cursors = searchParams.getAll('before');
+  if (!date && cursors.length > 1) return failure(404);
+  const before = date ? undefined : cursors[0];
+  const result = await getEditions(key, { date, before });
   if (result.state !== 'ready') return failure(result.state === 'missing' ? 404 : 503);
-  return NextResponse.next();
+  if (before && !result.editions.length) return failure(404);
+  return next(result.editions, '/briefings/' + key + (date ? '/' + date : before ? '?before=' + before : ''));
 }
 
-export const config = {matcher: ['/', '/explore', '/events/:id', '/briefings/:period', '/briefings/:period/:date']};
+// The layout can be the first point of entry, even on a legacy article.
+export const config = { matcher: ['/', '/explore', '/events', '/events/:id', '/briefings/:period',
+  '/briefings/:period/:date', '/about', '/archive', '/briefing/:date', '/news/:id', '/topics/:slug'] };

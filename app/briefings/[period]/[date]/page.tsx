@@ -1,11 +1,11 @@
-import { cache } from 'react';
 import { collectionGraph, eligibleEdition, newsMetadata } from '../../../../src/lib/newsSeo';
 import { notFound } from 'next/navigation';
-import { getEditions, periodLabels } from '../../../../src/services/editions';
+import { readEditions } from '../../../../src/services/newsPages';
+import { periodLabels } from '../../../../src/services/editions';
 import { EditionNav, EditionDetail, EditionError } from '../../../../src/components/EditionViews';
 
 export const dynamic = 'force-dynamic';
-const read = cache((period:string, date:string) => getEditions(period, {date}));
+const read = readEditions;
 type Props = {params: Promise<{period:string; date:string}>; searchParams:Promise<Record<string,unknown>>};
 
 export async function generateMetadata({params,searchParams}: Props) {
