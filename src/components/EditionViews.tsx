@@ -104,7 +104,7 @@ export function EditionDetail({ edition: e }: { edition: Edition }) {
                   </p>
                   <h2 className="mt-2 text-lg font-[720] leading-snug tracking-tight sm:text-2xl">{item.title}</h2>
                   <p className="mt-3 max-w-[75ch] text-[15px] leading-7 text-slate-700 dark:text-slate-200 sm:text-base">{item.summary}</p>
-                  <Link className="ui-text-link mt-1" prefetch={false} href={'/events/' + item.id} aria-label={item.title + ' 최신 사건과 근거 기사 보기'}>최신 사건과 근거 기사 보기 →</Link>
+                  <a className="ui-text-link mt-1" href={'/events/' + item.id} aria-label={item.title + ' 최신 사건과 근거 기사 보기'}>최신 사건과 근거 기사 보기 →</a>
                 </div>
               </li>
             ))}

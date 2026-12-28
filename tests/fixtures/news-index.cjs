@@ -28,14 +28,20 @@ http.createServer((req,res)=>{
  }
  if(path.startsWith('/v2/news/briefings')){
  const [, , , , p,date]=path.split('/');
- if(date){const row=all[p]?.find(e=>e.startDate===date);return row?json(row):json({},404)}
+ if(date){
+   if(date==='2026-12-14' && p==='weekly'){
+     const rows=Array.from({length:24},(_,i)=>({...items[0],id:'11111111-1111-1111-1111-'+String(i).padStart(12,'0'),summary:items[0].summary.repeat(4)}));
+     return json({...edition('weekly',date,'2026-12-20'),items:rows,categories:{사회:24},changes:{CORRECTION:24}});
+   }
+   const row=all[p]?.find(e=>e.startDate===date);return row?json(row):json({},404)
+ }
  return json((all[u.searchParams.get('period')]||[]).filter(e=>!u.searchParams.has('before')||e.startDate<u.searchParams.get('before')).slice(0,Number(u.searchParams.get('limit'))))
  }
  const id=path.split('/').pop(),n=ids.indexOf(id);
  if(n===3){res.writeHead(308,{location:'/v2/news/events/'+ids[0]});return res.end()}
  if(n===4)return json({},503);
  if(n<0||n===5)return json({},404);
- const heading=n===7?'대용량 근거 기사 '.repeat(300):n===6?'매우 긴 시험 제목 '.repeat(14):n===1?items[1].title:title;
+ const heading=n===7?'대용량 근거 기사 '.repeat(5000):n===6?'매우 긴 시험 제목 '.repeat(14):n===1?items[1].title:title;
  const claims=['HEADLINE','KEY','KEY','CORRECTION'].map((kind,i)=>({kind,text:[heading,items[0].summary,'운행 시간은 자정까지입니다.','정정 보도에서 배차 간격을 바로잡았습니다.'][i],sources:sources.map(s=>s.id),status:n===2?'DISPUTED':'CONFIRMED'}));
  json({id,title:heading,claims,sources,confidence:n===2?'LOW':'HIGH',version:2,updatedAt:Date.parse(lastmod),history:[{version:2,reason:'CORRECTION',publishedAt:Date.parse(lastmod)}],related:[]});
 }).listen(42182,'127.0.0.1');

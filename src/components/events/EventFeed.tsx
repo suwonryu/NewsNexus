@@ -12,7 +12,8 @@ function EventEntry({ card, home = false, lead = false }: {
   const Heading = home ? 'h3' : 'h2';
   return (
     <article className="min-w-0">
-      <Link href={'/events/' + card.id} prefetch={false}
+      {/* Native navigation commits the detail URL even during hydration. */}
+      <a href={'/events/' + card.id}
         className={`group block rounded-sm py-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 ${home ? '' : 'sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-5 sm:py-5'}`}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-600 dark:text-slate-400 sm:text-sm">
           <time dateTime={new Date(card.updatedAt).toISOString()} className="tabular-nums">{clock.format(card.updatedAt)} 갱신</time>
@@ -36,7 +37,7 @@ function EventEntry({ card, home = false, lead = false }: {
             </span>
           )}
         </div>
-      </Link>
+      </a>
     </article>
   );
 }

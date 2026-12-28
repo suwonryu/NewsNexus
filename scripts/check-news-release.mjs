@@ -64,6 +64,10 @@ for (const path of ['/events',event+'0','/briefings/daily','/briefings/weekly/20
   const calls=await resetCalls();
   assert.deepEqual(Object.values(calls),[1],path+' '+JSON.stringify(calls));
 }
+const fullWeek=await get(42180,'/briefings/weekly/2026-12-14');
+assert.equal(fullWeek.status,200);
+assert.match(await fullWeek.text(),/edition-item-23/);
+assert.deepEqual(Object.values(await resetCalls()),[1],'24-item weekly read');
 const large = await get(42180,event+'7');
 assert.equal(large.status,200);
 assert.match(await large.text(),/대용량 근거 기사/);

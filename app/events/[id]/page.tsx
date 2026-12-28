@@ -108,7 +108,7 @@ export default async function EventPage({ params }: Props) {
               </details>
             )}
             {related.length > 0 && <section id="related-events" className="mt-6"><h2 className="section-title">관련 사건</h2>
-              {related.map(r => <Link key={r.id} href={`/events/${r.id}`} className="mt-4 block text-[#0066cc] hover:underline dark:text-blue-300">{r.title} →</Link>)}
+              {related.map(r => <a key={r.id} href={`/events/${r.id}`} className="mt-4 block text-[#0066cc] hover:underline dark:text-blue-300">{r.title} →</a>)}
             </section>}
           </div>
         </div>

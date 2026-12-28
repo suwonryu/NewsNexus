@@ -61,7 +61,7 @@ def check():
             folder.mkdir()
             for name in ('app','src','public'):
                 shutil.copytree(ROOT/name,folder/name)
-            for name in ('package.json','tsconfig.json','next.config.mjs','middleware.ts','next-env.d.ts',
+            for name in ('package.json','package-lock.json','tsconfig.json','next.config.mjs','middleware.ts','next-env.d.ts',
                          'tailwind.config.cjs','postcss.config.cjs','.eslintrc.json'):
                 if (ROOT/name).is_file():
                     shutil.copy2(ROOT/name,folder/name)

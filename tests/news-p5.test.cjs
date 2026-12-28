@@ -8,7 +8,7 @@ function load(name, env = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {};
-  new Function('exports','process',code)(exports, {env});
+  new Function('exports','process','require',code)(exports, {env},require);
   return exports;
 }
 
@@ -44,7 +44,13 @@ test('request-only page data roundtrips Unicode and rejects forged, oversized or
   assert.equal(incoming.get(snapshotHeader),'spoof');
   assert.equal(parseSnapshot(passed,'/events'),undefined);
   assert.equal(parseSnapshot(incoming,path),undefined);
-  assert.equal(forwardSnapshot(incoming,path,'가'.repeat(2300)).has(snapshotHeader),false);
+  const edition = '가나다라'.repeat(800);
+  assert.equal(parseSnapshot(forwardSnapshot(incoming,path,edition),path),edition);
+  assert.equal(forwardSnapshot(incoming,path,'가'.repeat(40000)).has(snapshotHeader),false);
+  const random = require('node:crypto').randomBytes(9000).toString('base64');
+  assert.equal(forwardSnapshot(incoming,path,random).has(snapshotHeader),false);
+  const compressed = require('fflate').deflateSync(new TextEncoder().encode(JSON.stringify([path,'x'.repeat(100000)])));
+  assert.equal(parseSnapshot(new Headers({[snapshotHeader]:'z'+Buffer.from(compressed).toString('base64')}),path),undefined);
   assert.equal(forwardSnapshot(new Headers({cookie:'a'.repeat(11000)}),path,item).has(snapshotHeader),false);
-  assert.equal(forwardSnapshot(incoming,path,'x'.repeat(6000)).has(snapshotHeader),false);
+  assert.equal(forwardSnapshot(incoming,path,'x'.repeat(100000)).has(snapshotHeader),false);
 });
