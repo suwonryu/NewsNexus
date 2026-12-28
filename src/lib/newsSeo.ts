@@ -10,6 +10,14 @@ export function eligibleEvent(e: NewsEvent) {
     e.claims.filter(c => c.kind === 'KEY').length >= 2;
 }
 
+// A populated news desk can stand on its own even when individual reports
+// are provisional. Only evaluate the cards visible on the canonical feed.
+export function eligibleFeed(cards: readonly {title:string; summary:string; sourceCount:number; confidence:string}[]) {
+  const reports = cards.filter(card => card.confidence !== 'LOW' && card.sourceCount >= 2 &&
+    card.summary.trim() && card.summary.trim() !== card.title.trim());
+  return new Set(reports.map(card => card.title.trim())).size >= 2;
+}
+
 export function eligibleEdition(e: Edition) {
   return e.complete === true && e.items.length >= 2 && e.items.every(i => i.status !== 'DISPUTED');
 }

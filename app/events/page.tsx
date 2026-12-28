@@ -1,5 +1,5 @@
 import { eventPage, eventPagePath as href, eventPageSize as size, maxEventPage } from '../../src/lib/newsRoutes';
-import { collectionGraph, newsMetadata } from '../../src/lib/newsSeo';
+import { collectionGraph, eligibleFeed, newsMetadata } from '../../src/lib/newsSeo';
 import { notFound } from 'next/navigation';
 import { EventFeed } from '../../src/components/events/EventFeed';
 import { readFeed } from '../../src/services/newsPages';
@@ -8,10 +8,13 @@ export const dynamic = 'force-dynamic';
 type Props = { searchParams: Promise<{ page?: string | string[] }> };
 
 export async function generateMetadata({ searchParams }: Props) {
-  const page = eventPage((await searchParams).page);
+  const query = await searchParams;
+  const page = eventPage(query.page);
   if (!page) return { robots: { index: false } };
-  return newsMetadata(href(page), '사건 모아보기 · '+page+'페이지',
-    '최근 갱신된 사건과 핵심 요약, 근거 기사 및 후속 보도를 살펴보세요.', false);
+  const cards = page === 1 && !Object.keys(query).length ? await readFeed(page) : null;
+  return newsMetadata(href(page), page === 1 ? '최신 뉴스 사건 모아보기 · 오늘의 카카오뱅크' : '사건 모아보기 · '+page+'페이지',
+    '여러 매체가 보도한 사건을 시간순으로 모았습니다. 사건별 요약과 기사 수, 출처, 정정 내역을 확인하세요.',
+    eligibleFeed(cards?.slice(0, size) ?? []));
 }
 
 export default async function Events({ searchParams }: Props) {

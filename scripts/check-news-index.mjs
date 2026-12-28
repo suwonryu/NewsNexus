@@ -20,6 +20,15 @@ const locations = xml => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=> {
   assert.equal(new URL(value).origin,origin);
   return new URL(value).pathname;
 });
+for (const path of ['/', '/events', '/briefings/daily', '/briefings/daily/2026-12-19']) {
+  const html = await read(path);
+  const head = html.split('</head>')[0];
+  assert.match(head, /<meta name="robots" content="index, follow"/, path+' robots in head');
+  assert(head.includes('rel="canonical" href="'+new URL(path,origin).href.replace(/\/$/,'')+'"') ||
+    (path==='/' && head.includes('rel="canonical" href="'+origin+'/"')),path+' canonical in head');
+  assert.match(html.split('<div hidden id=')[0], /<h1[ >]/, path+' server-rendered heading');
+  assert(!html.includes('뉴스를 불러오고 있습니다.'),path+' loading shell');
+}
 const index = locations(await read('/sitemap.xml'));
 assert(index.includes('/sitemap/0'));
 const shards = index.filter(path => path.startsWith('/sitemap/general-'));

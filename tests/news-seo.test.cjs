@@ -72,3 +72,14 @@ test('shards exclude invalid URLs, duplicates, wrong KST months and failed respo
   const missing=load(feed,active,async()=>new Response(null,{status:404}));
   assert.deepEqual(await missing.publicEntries('general-events-2027-01-4'),[]);
 });
+
+test('event collection needs distinct, substantive multi-source reports', () => {
+  const {eligibleFeed} = load(seo);
+  const a = { title:'첫 보도', summary:'사건의 배경', sourceCount:2, confidence:'MEDIUM' };
+  const b = {...a, title:'새 보도'};
+  assert(eligibleFeed([a,b]));
+  for (const other of [a,{...b,summary:b.title},{...b,confidence:'LOW'},{...b,sourceCount:1}]) {
+    assert.equal(eligibleFeed([a,other]),false);
+  }
+  assert.equal(load(seo,{...active,NEWS_READ_STAGE:'5'}).newsMetadata('/events','목록','설명',true).robots.index,false);
+});

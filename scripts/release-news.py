@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BOT = Path(os.getenv('SUWON_BOT_DIR', Path.home()/'IdeaProjects/suwon_bot')).resolve()
 FRONT = """package.json package-lock.json src/components/events/EventFeed.tsx scripts/release-news.py app/api/home/route.ts app/explore/page.tsx app/page.tsx app/sitemap.xml/route.ts
 app/sitemap/[id]/route.ts app/briefings/[period]/page.tsx app/briefings/[period]/[date]/page.tsx
-app/layout.tsx app/events/page.tsx app/briefing/[date]/page.tsx
+app/robots.ts app/sitemap-current.xml/route.ts app/explore/loading.tsx app/layout.tsx app/events/page.tsx app/briefing/[date]/page.tsx
 src/lib/newsRoutes.ts src/lib/newsSnapshot.ts src/services/newsPages.ts
 tests/news-p5.test.cjs scripts/audit-news-production.py scripts/check-news-p5.py
 app/events/[id]/page.tsx middleware.ts next.config.mjs vercel.json news-release.json

@@ -21,6 +21,14 @@ for (const [port,cutoff] of [[42178,0],[42176,100],[42179,5],[42177,25],[42180,1
     if (cutoff===5 || cutoff===25) assert.match(home.headers.get('cache-control'),/private/);
   }
   assert.equal((await get(port,'/events')).status,cutoff===0?404:200);
+  const current = await get(port,'/sitemap-current.xml');
+  assert.equal(current.status,port===42180?200:404);
+  if (port===42180) {
+    const urls=await current.text();
+    assert.match(urls, /<loc>https:\/\/news\.kabang\.app\/events<\/loc>/);
+    assert(!urls.includes('/events/'));
+    assert(urls.includes('/briefings/daily/2026-12-19'));
+  }
   const page=await get(port,event+'0');
   assert.equal(page.status,cutoff===0?404:200);
   if(cutoff) assert((await page.text()).includes('name="robots" content="'+(port===42180?'index':'noindex')+', follow"'));
@@ -58,7 +66,7 @@ for (const path of ['/events',event+'0','/briefings/daily','/briefings/weekly/20
   if(path==='/events'){
     assert(html.includes('rel="canonical" href="https://news.kabang.app/events"'));
     assert(html.includes('property="og:url" content="https://news.kabang.app/events"'));
-    assert(html.includes('name="robots" content="noindex, follow"'));
+    assert(html.includes('name="robots" content="index, follow"'));
     assert(html.includes('"@type":"ItemList"'));
   }
   const calls=await resetCalls();
@@ -76,12 +84,12 @@ const merged=await get(42180,event+'3');
 assert.equal(merged.status,308);
 assert.equal(new URL(merged.headers.get('location')).pathname,event+'0');
 assert.equal((await get(42180,event+'5')).status,404);
-for(const path of [event+'2',event+'0?ref=feed','/briefings/daily?before=2026-12-19']) {
+for(const path of ['/events?ref=feed',event+'2',event+'0?ref=feed','/briefings/daily?before=2026-12-19']) {
   assert.match(await (await get(42180,path)).text(),/name="robots" content="noindex/);
 }
 try {
   assert.equal((await (await get(42182,'/fault?on')).json()).down,true);
-  for(const path of ['/sitemap.xml','/sitemap/general-events-2026-12-0','/events',event+'0','/briefings/daily']) {
+  for(const path of ['/sitemap-current.xml','/sitemap.xml','/sitemap/general-events-2026-12-0','/events',event+'0','/briefings/daily']) {
     const failed=await get(42180,path);
     assert.equal(failed.status,503,path);
     assert.match(failed.headers.get('cache-control'),/no-store/);

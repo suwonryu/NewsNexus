@@ -122,9 +122,21 @@ def audit(args):
         verify(read(path,times),path,True)
     sampled = []
     if not args.baseline_only:
+        current = locations(read('/sitemap-current.xml', times), 'urlset', 'url')
+        require('/' in current and len(current) <= 26, 'Unexpected current sitemap')
+        for path in current:
+            if path == '/events' or path in published:
+                continue
+            require(path in ('/', '/about', '/archive'), 'Unexpected current URL '+path)
+            html = read(path, times)
+            head = html.split('</head>')[0]
+            require('name="robots" content="index, follow"' in head, path+' robots missing from head')
+            require('rel="canonical" href="'+SITE+path+'"' in head or
+                    (path == '/' and 'rel="canonical" href="'+SITE+'"' in head), path+' canonical')
+            require('<h1' in html.split('<div hidden id=')[0],path+' missing server heading')
         listing = read('/events',times)
         if 'application/ld+json' in listing:
-            feed = verify(listing,'/events',False)
+            feed = verify(listing,'/events','/events' in current)
             sampled = [p for p in dict.fromkeys(feed.events) if p not in published][:3]
             for path in sampled:
                 verify(read(path,times),path,False)
